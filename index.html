@@ -148,7 +148,7 @@ footer{background:var(--bk);color:var(--cr);padding:30px clamp(16px,5vw,64px);fo
   .trust .grid{grid-template-columns:1fr}
 }
 @media (max-width:420px){.steps{grid-template-columns:1fr}.step{min-height:170px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.marq div{animation-duration:40s}.spark{animation-duration:9s}}
 </style>
 </head>
 <body class="grain">
@@ -316,7 +316,7 @@ footer{background:var(--bk);color:var(--cr);padding:30px clamp(16px,5vw,64px);fo
   stage.addEventListener('mousemove', function(e){ onMove(e.clientX,e.clientY); });
   stage.addEventListener('touchmove', function(e){ onMove(e.touches[0].clientX,e.touches[0].clientY); }, {passive:true});
   stage.addEventListener('mouseleave', function(){ tx = ty = 0; });
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = false; // анимации мягкие, оставляем их и при «меньше движения»
   function loop(now){
     var t = (now - t0) / 1000, sc = Math.min(window.scrollY / innerHeight, 1);
     var rotY = reduce ? ty : (t * 40) % 360 + ty, rotX = 8 + tx + Math.sin(t * 1.3) * 4, lift = Math.sin(t * 1.6) * 10 - sc * 60;
