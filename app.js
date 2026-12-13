@@ -1,0 +1,351 @@
+/* «Сынап көр» — проба профессии в своём городе. Без сервера: всё хранится в localStorage. */
+(function () {
+  'use strict';
+  var D = window.DATA, T = window.T;
+  var app = document.getElementById('app');
+
+  // ---------- состояние ----------
+  var S = load();
+  function load() {
+    try { return JSON.parse(localStorage.getItem('sk') || '{}'); } catch (e) { return {}; }
+  }
+  function save() { localStorage.setItem('sk', JSON.stringify(S)); }
+  S.lang = S.lang || 'kk';
+  S.sel = S.sel || [];
+  S.bookings = S.bookings || [];
+  S.fb = S.fb || {};
+  S.custom = S.custom || [];
+
+  function t(k) { return T[S.lang][k] || k; }
+  function L(o) { return o && typeof o === 'object' ? (o[S.lang] || o.ru) : o; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function money(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
+  function base() { return location.href.split('#')[0]; }
+
+  // base64url для unicode JSON (ссылки без сервера)
+  function enc(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function dec(s) {
+    try { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return JSON.parse(decodeURIComponent(escape(atob(s)))); }
+    catch (e) { return null; }
+  }
+
+  function allTrials() { return D.trials.concat(S.custom); }
+  function pathById(id) { return D.paths.filter(function (p) { return p.id === id; })[0]; }
+  function trialById(id) { return allTrials().filter(function (x) { return x.id === id; })[0]; }
+  function trialsFor(pid) { return allTrials().filter(function (x) { return x.path === pid; }); }
+  function interest(id) { return D.interests.filter(function (i) { return i.id === id; })[0]; }
+
+  function fmtDate(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    if (isNaN(d)) return iso;
+    var m = S.lang === 'kk'
+      ? ['қаң', 'ақп', 'нау', 'сәу', 'мам', 'мау', 'шіл', 'там', 'қыр', 'қаз', 'қар', 'жел']
+      : ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    var w = S.lang === 'kk' ? ['жс', 'дс', 'сс', 'ср', 'бс', 'жм', 'сб'] : ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    return d.getDate() + ' ' + m[d.getMonth()] + ', ' + w[d.getDay()];
+  }
+
+  // ---------- собственная логика: подбор путей ----------
+  // score = 0.55 * доля «веса» профессии, которую покрывают интересы
+  //       + 0.30 * доля выбранных интересов, которые профессия использует
+  //       + 0.15 * спрос (вакансии относительно максимума)
+  //       + поправка по отзывам после проб (понравилось / нет) и по похожим профессиям
+  function rank() {
+    var maxVac = Math.max.apply(null, D.paths.map(function (p) { return p.vacancies; }));
+    var liked = {}, disliked = {};
+    Object.keys(S.fb).forEach(function (pid) {
+      var f = S.fb[pid], p = pathById(pid); if (!p) return;
+      Object.keys(p.w).forEach(function (k) {
+        if (f.like === 'yes') liked[k] = (liked[k] || 0) + p.w[k];
+        if (f.like === 'no') disliked[k] = (disliked[k] || 0) + p.w[k];
+      });
+    });
+    return D.paths.map(function (p) {
+      var keys = Object.keys(p.w), total = 0, got = 0, used = [];
+      keys.forEach(function (k) { total += p.w[k]; if (S.sel.indexOf(k) >= 0) { got += p.w[k]; used.push(k); } });
+      var cover = S.sel.length ? used.length / S.sel.length : 0;
+      var score = 0.55 * (got / total) + 0.30 * cover + 0.15 * (p.vacancies / maxVac);
+      // обучение на отзывах
+      var f = S.fb[p.id];
+      if (f) score += f.like === 'yes' ? 0.15 : f.like === 'no' ? -0.25 : 0;
+      keys.forEach(function (k) {
+        score += 0.02 * (liked[k] || 0) * p.w[k] / 3;
+        score -= 0.02 * (disliked[k] || 0) * p.w[k] / 3;
+      });
+      if (!got) score *= 0.4;
+      return { p: p, score: Math.max(0, Math.min(1, score)), used: used };
+    }).sort(function (a, b) { return b.score - a.score; });
+  }
+
+  // калькулятор «остаться или уехать»
+  function calc(p, withFamily) {
+    var h = D.costs.home, a = D.costs.almaty;
+    var homeRent = withFamily ? 0 : h.rent;
+    return {
+      home: { inc: p.salary, rent: homeRent, life: h.life, left: p.salary - homeRent - h.life },
+      almaty: { inc: p.salaryAlmaty, rent: a.rent, life: a.life, left: p.salaryAlmaty - a.rent - a.life }
+    };
+  }
+
+  // ---------- проверка пробы работодателя ----------
+  var DANGER = ['высот', 'химик', 'ночью', 'ночн', 'тяжёл', 'тяжел', 'грузчик', 'биіктік', 'химия', 'түнде', 'ауыр жүк'];
+  function isTrialDay(iso) {
+    var d = new Date(iso + 'T00:00:00'); if (isNaN(d)) return false;
+    var wd = d.getDay(), m = d.getMonth() + 1, day = d.getDate();
+    var winter = (m === 12 && day >= 25) || (m === 1 && day <= 7);
+    var summer = m >= 6 && m <= 8;
+    return wd === 0 || wd === 6 || winter || summer;
+  }
+  function minutes(hm) { var p = (hm || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function validateTrial(x) {
+    if (!x.org || !x.path || !x.date || !x.from || !x.to || !x.tasks || !x.mentor) return t('eFill');
+    var len = minutes(x.to) - minutes(x.from);
+    if (!(len > 0) || len > 240) return t('eLong');
+    if (!isTrialDay(x.date)) return t('eDay');
+    var txt = (x.tasks + ' ' + x.mentor).toLowerCase();
+    for (var i = 0; i < DANGER.length; i++) if (txt.indexOf(DANGER[i]) >= 0) return t('eDanger');
+    return '';
+  }
+
+  // ---------- экраны ----------
+  function steps(n) { var h = '<div class="steps">'; for (var i = 1; i <= 4; i++) h += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return h + '</div>'; }
+  function testTag(x) { return x && x.test ? ' <span class="tag">' + t('test') + '</span>' : ''; }
+
+  function home() {
+    var h = '<h1>' + t('hero') + '</h1><p class="muted">' + t('heroSub') + '</p>' +
+      '<a class="btn" href="#/quiz">' + t('start') + '</a>';
+    if (S.bookings.length) h += '<a class="btn sec" href="#/my">' + t('myBookings') + ' (' + S.bookings.length + ')</a>';
+    h += '<a class="btn sec" href="#/emp">' + t('forEmp') + '</a>';
+    h += '<div class="card"><p class="muted">🔒 ' + t('privacy') + '</p></div>';
+    return h;
+  }
+
+  function quiz() {
+    var h = steps(1) + '<h1>' + t('step1') + '</h1><div class="grid">';
+    [7, 8, 9, 10, 11].forEach(function (g) {
+      h += '<button class="chip ' + (S.grade === g ? 'on' : '') + '" data-grade="' + g + '"><span class="e">' + g + '</span></button>';
+    });
+    h += '</div><h2>' + t('step2') + '</h2><div class="grid">';
+    D.interests.forEach(function (i) {
+      h += '<button class="chip ' + (S.sel.indexOf(i.id) >= 0 ? 'on' : '') + '" data-int="' + i.id + '"><span class="e">' + i.e + '</span>' + esc(L(i)) + '</button>';
+    });
+    var ok = S.grade && S.sel.length >= 2 && S.sel.length <= 4;
+    h += '</div><button class="btn" id="go" ' + (ok ? '' : 'disabled') + '>' + t('next') + '</button>';
+    return h;
+  }
+
+  function results() {
+    var r = rank();
+    var h = steps(2) + '<h1>' + t('resultsT') + '</h1><p class="muted">' + t('resultsSub') + '</p>';
+    r.forEach(function (x, idx) {
+      if (idx > 5) return;
+      var p = x.p, n = trialsFor(p.id).length, pct = Math.round(x.score * 100);
+      h += '<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/path/' + p.id + '">' +
+        '<div class="row"><b>' + p.e + ' ' + esc(L(p)) + '</b><span class="muted">' + pct + '% ' + t('match') + '</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<p>' + t('salary') + ': <b>' + money(p.salary) + ' ' + t('perMonth') + '</b> · ' + p.vacancies + ' ' + t('vac') + testTag(p) + '</p>' +
+        (x.used.length ? '<p class="muted">' + t('because') + ' ' + x.used.map(function (k) { return interest(k).e + ' ' + L(interest(k)); }).join(', ') + '</p>' : '') +
+        (n ? '<span class="tag ok">' + n + ' ' + t('trials') + '</span>' : '<span class="tag">' + t('noTrials') + '</span>') +
+        '</a>';
+    });
+    return h;
+  }
+
+  function pathView(id) {
+    var p = pathById(id); if (!p) return home();
+    var fam = !!S.family, c = calc(p, fam);
+    var h = steps(3) + '<a href="#/results" class="muted">' + t('back') + '</a><h1>' + p.e + ' ' + esc(L(p)) + '</h1>' +
+      '<div class="card"><p><b>' + t('whyHere') + ':</b> ' + esc(L(p.why)) + '</p><p><b>' + t('growth') + ':</b> ' + esc(L(p.grow)) + '</p></div>' +
+      '<div class="card"><b>' + t('calcT') + '</b>' + testTag(D.costs.home) +
+      '<label class="check"><input type="checkbox" id="fam" ' + (fam ? 'checked' : '') + '> ' + t('liveWithFamily') + '</label>' +
+      '<table class="cmp"><tr><th></th><th>' + esc(L(D.city)) + '</th><th>Алматы</th></tr>' +
+      '<tr><td>' + t('income') + '</td><td>' + money(c.home.inc) + '</td><td>' + money(c.almaty.inc) + '</td></tr>' +
+      '<tr><td>' + t('rent') + '</td><td>−' + money(c.home.rent) + '</td><td>−' + money(c.almaty.rent) + '</td></tr>' +
+      '<tr><td>' + t('life') + '</td><td>−' + money(c.home.life) + '</td><td>−' + money(c.almaty.life) + '</td></tr>' +
+      '<tr><td><b>' + t('left') + '</b></td><td class="big ' + (c.home.left >= c.almaty.left ? 'good' : '') + '">' + money(c.home.left) + '</td>' +
+      '<td class="big ' + (c.almaty.left > c.home.left ? 'good' : '') + '">' + money(c.almaty.left) + '</td></tr></table>' +
+      '<p class="muted">' + t('calcNote') + '</p></div><h2>' + t('trialsT') + '</h2>';
+    var tr = trialsFor(p.id);
+    if (!tr.length) h += '<p class="muted">' + t('noTrials') + '</p>';
+    tr.forEach(function (x) {
+      h += '<div class="card"><b>' + esc(x.org) + '</b>' + testTag(x) +
+        '<p>📅 ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + ' · ' + x.seats + ' ' + t('seats') + '</p>' +
+        '<p>' + esc(L(x.tasks)) + '</p><p class="muted">' + t('mentor') + ': ' + esc(x.mentor) + '</p>' +
+        '<a class="btn" href="#/book/' + x.id + '">' + t('book') + '</a></div>';
+    });
+    return h;
+  }
+
+  function bookView(id) {
+    var x = trialById(id); if (!x) return home();
+    var p = pathById(x.path);
+    var h = steps(4) + '<a href="#/path/' + x.path + '" class="muted">' + t('back') + '</a><h1>' + p.e + ' ' + esc(x.org) + '</h1>' +
+      '<p>📅 ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p><div class="card"><b>' + t('safetyT') + '</b>';
+    ['s1', 's2', 's3', 's4'].forEach(function (k) { h += '<label class="check"><input type="checkbox" class="sf"> ' + t(k) + '</label>'; });
+    h += '</div><p class="muted">' + t('parentHint') + '</p><button class="btn wa" id="send" disabled>' + t('toParent') + '</button>';
+    return h;
+  }
+
+  function newCode() { return 'SK-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }
+
+  function parentLink(x, code) {
+    var trial = { id: x.id, path: x.path, org: x.org, date: x.date, from: x.from, to: x.to, tasks: L(x.tasks), mentor: x.mentor, phone: x.phone || '' };
+    return base() + '#/p/' + enc({ t: trial, g: S.grade, c: code, l: S.lang });
+  }
+
+  function sentView(code) {
+    var b = S.bookings.filter(function (z) { return z.code === code; })[0];
+    if (!b) return home();
+    var x = trialById(b.trial) || {};
+    return '<h1>✅ ' + t('sentT') + '</h1><div class="card"><p>' + t('code') + ': <span class="code">' + code + '</span></p>' +
+      '<p><b>' + esc(x.org || '') + '</b> · ' + (x.date ? fmtDate(x.date) : '') + '</p></div>' +
+      '<a class="btn sec" href="#/fb/' + code + '">' + t('afterTrial') + '</a><a class="btn sec" href="#/results">' + t('back') + '</a>';
+  }
+
+  function myView() {
+    var h = '<a href="#/" class="muted">' + t('back') + '</a><h1>' + t('myBookings') + '</h1>';
+    if (!S.bookings.length) return h + '<p class="muted">' + t('empty') + '</p>';
+    S.bookings.slice().reverse().forEach(function (b) {
+      var x = trialById(b.trial) || {}, p = pathById(x.path) || {};
+      h += '<div class="card"><div class="row"><b>' + (p.e || '') + ' ' + esc(x.org || '') + '</b><span class="code" style="font-size:14px">' + b.code + '</span></div>' +
+        '<p>' + (x.date ? fmtDate(x.date) + ', ' + x.from + '–' + x.to : '') + '</p>' +
+        (S.fb[x.path] ? '<span class="tag ok">✓</span>' : '<a href="#/fb/' + b.code + '">' + t('afterTrial') + '</a>') + '</div>';
+    });
+    return h;
+  }
+
+  function parentView(payload) {
+    var d = dec(payload); if (!d || !d.t) return home();
+    if (d.l && !S.parentLangSet) { S.lang = d.l; }
+    var x = d.t, p = pathById(x.path) || { e: '', ru: x.path, kk: x.path };
+    var phone = (x.phone || D.demoPhone || '').replace(/\D/g, '');
+    var msg = (S.lang === 'kk'
+      ? 'Сәлеметсіз бе! Мен ' + d.g + '-сынып оқушысының ата-анасымын. «Сынап көр» арқылы «' + L(p) + '» сынағына жазылғымыз келеді: ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Өтінім коды: ' + d.c + '. Растап жібересіз бе?'
+      : 'Здравствуйте! Я родитель ученика ' + d.g + ' класса. Хотим записаться через «Сынап көр» на пробу «' + L(p) + '»: ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Код заявки: ' + d.c + '. Подтвердите, пожалуйста?');
+    var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+    return '<h1>' + t('parentT') + '</h1><p class="muted">' + t('parentSub') + '</p>' +
+      '<div class="card"><b>' + p.e + ' ' + esc(L(p)) + '</b><p>🏢 ' + esc(x.org) + '</p><p>📅 ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p>' +
+      '<p>' + esc(x.tasks) + '</p><p class="muted">' + t('mentor') + ': ' + esc(x.mentor) + '</p><p>' + t('code') + ': <span class="code">' + esc(d.c) + '</span></p></div>' +
+      '<div class="card"><b>' + t('safetyT') + '</b><p>• ' + t('s1') + '</p><p>• ' + t('s2') + '</p><p>• ' + t('s4p') + '</p></div>' +
+      '<a class="btn wa" href="' + url + '" target="_blank" rel="noopener">' + t('parentSend') + '</a><p class="muted">' + t('parentNote') + '</p>';
+  }
+
+  function fbView(code) {
+    var b = S.bookings.filter(function (z) { return z.code === code; })[0];
+    var x = b && trialById(b.trial); if (!x) return home();
+    var h = '<h1>' + t('fbT') + '</h1><p><b>' + esc(x.org) + '</b></p>';
+    [['like', 'fb1'], ['want', 'fb2'], ['mentor', 'fb3']].forEach(function (q) {
+      h += '<h2>' + t(q[1]) + '</h2><div class="grid" style="grid-template-columns:1fr 1fr 1fr">';
+      ['yes', 'maybe', 'no'].forEach(function (v) { h += '<button class="chip" data-q="' + q[0] + '" data-v="' + v + '">' + t(v) + '</button>'; });
+      h += '</div>';
+    });
+    return h + '<button class="btn" id="fbsave" data-path="' + x.path + '" disabled>' + t('fbSave') + '</button>';
+  }
+
+  function empView() {
+    var opts = D.paths.map(function (p) { return '<option value="' + p.id + '">' + p.e + ' ' + esc(L(p)) + '</option>'; }).join('');
+    return '<a href="#/" class="muted">' + t('back') + '</a><h1>' + t('empT') + '</h1><p class="muted">' + t('empSub') + '</p>' +
+      '<div class="card">' +
+      '<label>' + t('org') + '</label><input id="f-org" maxlength="60">' +
+      '<label>' + t('path') + '</label><select id="f-path">' + opts + '</select>' +
+      '<label>' + t('date') + '</label><input id="f-date" type="date">' +
+      '<div class="grid"><div><label>' + t('from') + '</label><input id="f-from" type="time" value="10:00"></div><div><label>' + t('to') + '</label><input id="f-to" type="time" value="13:00"></div></div>' +
+      '<label>' + t('seatsF') + '</label><input id="f-seats" type="number" min="1" max="5" value="2">' +
+      '<label>' + t('tasks') + '</label><textarea id="f-tasks" rows="3" maxlength="200"></textarea>' +
+      '<label>' + t('mentorF') + '</label><input id="f-mentor" maxlength="60">' +
+      '<label>' + t('phone') + '</label><input id="f-phone" type="tel" placeholder="7700…" maxlength="15">' +
+      '<p class="err" id="f-err"></p><button class="btn" id="f-go">' + t('create') + '</button></div><div id="f-out"></div>';
+  }
+
+  function importTrial(payload) {
+    var x = dec(payload);
+    if (x && x.id && x.path && !validateTrial(x) && !trialById(x.id)) { S.custom.push(x); save(); }
+    location.replace('#/path/' + (x && x.path ? x.path : ''));
+    return '';
+  }
+
+  // ---------- роутер ----------
+  function render() {
+    var hsh = location.hash.replace(/^#\/?/, ''), parts = hsh.split('/'), r = parts[0], arg = parts.slice(1).join('/');
+    document.documentElement.lang = S.lang;
+    document.getElementById('lang').textContent = t('other');
+    document.getElementById('city').textContent = '📍 ' + L(D.city);
+    document.getElementById('foot').innerHTML = 'Youthera Hackathon 2026 · <a href="#/emp">' + t('forEmp') + '</a>';
+    var html =
+      r === 'quiz' ? quiz() :
+      r === 'results' ? (S.sel.length ? results() : quiz()) :
+      r === 'path' ? pathView(arg) :
+      r === 'book' ? bookView(arg) :
+      r === 'sent' ? sentView(arg) :
+      r === 'my' ? myView() :
+      r === 'p' ? parentView(arg) :
+      r === 'fb' ? fbView(arg) :
+      r === 'emp' ? empView() :
+      r === 't' ? importTrial(arg) : home();
+    app.innerHTML = html;
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- события ----------
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.grade) { S.grade = +el.dataset.grade; save(); render(); return; }
+    if (el.dataset.int) {
+      var i = S.sel.indexOf(el.dataset.int);
+      if (i >= 0) S.sel.splice(i, 1); else if (S.sel.length < 4) S.sel.push(el.dataset.int);
+      save(); var y = window.scrollY; render(); window.scrollTo(0, y); return;
+    }
+    if (el.id === 'go') { location.hash = '#/results'; return; }
+    if (el.id === 'send') {
+      var id = location.hash.split('/')[2], x = trialById(id), code = newCode();
+      S.bookings.push({ code: code, trial: id, at: Date.now() }); save();
+      var p = pathById(x.path);
+      var msg = (S.lang === 'kk'
+        ? 'Анашым/әкешім, мен «' + L(p) + '» мамандығын бір күн сынап көргім келеді: ' + x.org + ', ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Толығы және жұмыс берушіге жазу: '
+        : 'Мам/пап, я хочу один день попробовать профессию «' + L(p) + '»: ' + x.org + ', ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Подробности и как написать работодателю: ') + parentLink(x, code);
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+      location.hash = '#/sent/' + code; return;
+    }
+    if (el.dataset.q) {
+      el.parentNode.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); });
+      el.classList.add('on');
+      document.getElementById('fbsave').disabled = app.querySelectorAll('.chip.on').length < 3; return;
+    }
+    if (el.id === 'fbsave') {
+      var f = {}; app.querySelectorAll('.chip.on').forEach(function (c) { f[c.dataset.q] = c.dataset.v; });
+      S.fb[el.dataset.path] = f; save();
+      app.innerHTML = '<h1>🙏 ' + t('fbThanks') + '</h1><a class="btn" href="#/results">' + t('resultsT') + '</a>'; return;
+    }
+    if (el.id === 'f-go') {
+      var g = function (k) { return document.getElementById('f-' + k).value.trim(); };
+      var nt = { id: 'C' + Date.now().toString(36), path: g('path'), org: g('org'), date: g('date'), from: g('from'), to: g('to'),
+        seats: Math.max(1, Math.min(5, +g('seats') || 1)), tasks: g('tasks'), mentor: g('mentor'), phone: g('phone').replace(/\D/g, '') };
+      var err = validateTrial(nt);
+      document.getElementById('f-err').textContent = err;
+      if (err) return;
+      S.custom.push(nt); save();
+      var link = base() + '#/t/' + enc(nt);
+      document.getElementById('f-out').innerHTML = '<div class="card"><p>✅ ' + t('created') + '</p><input readonly value="' + esc(link) + '" onclick="this.select()">' +
+        '<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(nt.org + ': ' + link) + '">' + t('share') + '</a>' +
+        '<a class="btn sec" href="#/path/' + nt.path + '">' + t('detail') + '</a>' +
+        '<p class="muted">' + t('forTeam') + '</p><textarea readonly rows="5" onclick="this.select()">' + esc(JSON.stringify(nt) + ',') + '</textarea></div>';
+      return;
+    }
+  });
+  app.addEventListener('change', function (e) {
+    if (e.target.id === 'fam') { S.family = e.target.checked; save(); var y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (e.target.classList.contains('sf')) {
+      var all = app.querySelectorAll('.sf'), ok = true;
+      all.forEach(function (c) { if (!c.checked) ok = false; });
+      document.getElementById('send').disabled = !ok;
+    }
+  });
+  document.getElementById('lang').addEventListener('click', function () {
+    S.lang = S.lang === 'kk' ? 'ru' : 'kk'; S.parentLangSet = true; save(); render();
+  });
+  window.addEventListener('hashchange', render);
+  render();
+
+  // для тестов в node
+  window.SK = { rank: rank, calc: calc, validateTrial: validateTrial, enc: enc, dec: dec, S: S };
+})();
