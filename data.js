@@ -15,41 +15,46 @@ window.DATA = {
     { id: 'numbers',e: '📊', kk: 'Сандар, бизнес', ru: 'Цифры, бизнес' }
   ],
   // Расходы в месяц, тенге. rent = аренда 1-комн. квартиры, life = еда + транспорт.
+  // Аренда: krisha.kz, медиана объявлений 1-комн. квартир помесячно, 13.12.2026 (Туркестан 20 шт., Алматы 23 шт.).
+  // life (еда, транспорт) — оценка команды.
   costs: {
-    home:   { rent: 100000, life: 90000,  test: true },
-    almaty: { rent: 260000, life: 140000, test: true }
+    home:   { rent: 90000,  life: 90000,  test: true },
+    almaty: { rent: 250000, life: 140000, test: true }
   },
+  // Средняя зарплата, I кв. 2026, БНС АСПиР РК (через Kazinform, 15.07.2026): Туркестанская обл. 324 972 ₸, г. Алматы 551 597 ₸.
+  // Зарплата в Алматы по профессии = зарплата в Туркестане × 1,7 (отношение средних).
+  almatyRatio: 1.7,
   paths: [
     { id: 'guide', e: '🕌', kk: 'Гид-экскурсовод', ru: 'Гид-экскурсовод',
-      w: { lang: 3, people: 3, create: 1 }, salary: 220000, salaryAlmaty: 300000, vacancies: 14, test: true,
+      w: { lang: 3, people: 3, create: 1 }, salary: 250000, vacancies: 14, test: false, src: 'Kaspi Объявления, гид, Туркестан, 250 000–263 500 ₸',
       why: { kk: 'Жылына 800 мың турист, ағылшын/қытай тілді гидтер жетіспейді', ru: '800 тыс. туристов в год, не хватает гидов с английским и китайским' },
       grow: { kk: 'Гид → аға гид → өз тур-агенттігі', ru: 'Гид → старший гид → своё турагентство' } },
     { id: 'hotel', e: '🏨', kk: 'Қонақ үй әкімшісі', ru: 'Администратор отеля',
-      w: { people: 3, lang: 2, numbers: 1 }, salary: 180000, salaryAlmaty: 250000, vacancies: 22, test: true,
+      w: { people: 3, lang: 2, numbers: 1 }, salary: 180000, vacancies: 22, test: true,
       why: { kk: 'Жаңа қонақ үйлер ашылуда', ru: 'В городе открываются новые гостиницы' },
       grow: { kk: 'Әкімші → менеджер → қонақ үй директоры', ru: 'Администратор → менеджер → директор отеля' } },
     { id: 'cook', e: '👨‍🍳', kk: 'Аспаз', ru: 'Повар',
-      w: { food: 3, hands: 2, create: 1 }, salary: 200000, salaryAlmaty: 280000, vacancies: 31, test: true,
+      w: { food: 3, hands: 2, create: 1 }, salary: 200000, vacancies: 31, test: true,
       why: { kk: 'Туристер көп, кафелерге аспаз керек', ru: 'Туристов много, кафе нужны повара' },
       grow: { kk: 'Аспаз көмекшісі → аспаз → өз кафесі', ru: 'Помощник → повар → своё кафе' } },
     { id: 'welder', e: '🔥', kk: 'Дәнекерлеуші', ru: 'Сварщик',
-      w: { hands: 3, tech: 2 }, salary: 320000, salaryAlmaty: 420000, vacancies: 48, test: true,
+      w: { hands: 3, tech: 2 }, salary: 320000, vacancies: 48, test: true,
       why: { kk: 'Облыста ең сұранысты мамандық', ru: 'Самая востребованная рабочая профессия в области' },
       grow: { kk: 'Шәкірт → дәнекерлеуші → шебер', ru: 'Ученик → сварщик → мастер участка' } },
     { id: 'electric', e: '⚡', kk: 'Электрик', ru: 'Электрик',
-      w: { tech: 3, hands: 2, numbers: 1 }, salary: 260000, salaryAlmaty: 360000, vacancies: 27, test: true,
+      w: { tech: 3, hands: 2, numbers: 1 }, salary: 260000, vacancies: 27, test: true,
       why: { kk: 'Индустриялық аймақтар мен құрылыс', ru: 'Индустриальные зоны и стройки' },
       grow: { kk: 'Электрик → инженер → өз бригадасы', ru: 'Электрик → инженер → своя бригада' } },
     { id: 'mechanic', e: '🚗', kk: 'Автомеханик', ru: 'Автомеханик',
-      w: { hands: 3, tech: 3 }, salary: 230000, salaryAlmaty: 330000, vacancies: 19, test: true,
+      w: { hands: 3, tech: 3 }, salary: 230000, vacancies: 19, test: true,
       why: { kk: 'Көлік көп, шеберлер аз', ru: 'Машин много, мастеров мало' },
       grow: { kk: 'Шәкірт → шебер → өз СТО-сы', ru: 'Ученик → мастер → своё СТО' } },
     { id: 'smm', e: '📱', kk: 'SMM / контент', ru: 'SMM / контент',
-      w: { create: 3, tech: 2, numbers: 1, people: 1 }, salary: 160000, salaryAlmaty: 250000, vacancies: 9, test: true,
+      w: { create: 3, tech: 2, numbers: 1, people: 1 }, salary: 160000, vacancies: 9, test: true,
       why: { kk: 'Қонақ үйлер мен кафелерге Instagram жүргізу керек', ru: 'Отелям и кафе нужен Instagram' },
       grow: { kk: 'Фриланс → агенттік → өз студиясы', ru: 'Фриланс → агентство → своя студия' } },
     { id: 'nurse', e: '🩺', kk: 'Мейірбике', ru: 'Медсестра / медбрат',
-      w: { care: 3, people: 2 }, salary: 170000, salaryAlmaty: 230000, vacancies: 24, test: true,
+      w: { care: 3, people: 2 }, salary: 170000, vacancies: 24, test: true,
       why: { kk: 'Емханалар мен ауруханаларға қызметкер керек', ru: 'Поликлиникам и больницам нужны кадры' },
       grow: { kk: 'Колледж → мейірбике → аға мейірбике', ru: 'Колледж → медсестра → старшая медсестра' } }
   ],

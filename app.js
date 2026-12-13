@@ -16,6 +16,7 @@
   S.fb = S.fb || {};
   S.custom = S.custom || [];
 
+  function ic(id) { return '<span class="ic">' + ((window.ICONS || {})[id] || '') + '</span>'; }
   function t(k) { return T[S.lang][k] || k; }
   function L(o) { return o && typeof o === 'object' ? (o[S.lang] || o.ru) : o; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -81,9 +82,10 @@
   function calc(p, withFamily) {
     var h = D.costs.home, a = D.costs.almaty;
     var homeRent = withFamily ? 0 : h.rent;
+    var sa = Math.round(p.salary * (D.almatyRatio || 1.7) / 5000) * 5000;
     return {
       home: { inc: p.salary, rent: homeRent, life: h.life, left: p.salary - homeRent - h.life },
-      almaty: { inc: p.salaryAlmaty, rent: a.rent, life: a.life, left: p.salaryAlmaty - a.rent - a.life }
+      almaty: { inc: sa, rent: a.rent, life: a.life, left: sa - a.rent - a.life }
     };
   }
 
@@ -112,11 +114,13 @@
   function testTag(x) { return x && x.test ? ' <span class="tag">' + t('test') + '</span>' : ''; }
 
   function home() {
-    var h = '<h1>' + t('hero') + '</h1><p class="muted">' + t('heroSub') + '</p>' +
-      '<a class="btn" href="#/quiz">' + t('start') + '</a>';
+    var h = '<section class="hero"><div class="hero-art">' + ic('guide') + '</div><p class="eyebrow">' + ic('pin') + ' ' + esc(L(D.city)) + '</p>' +
+      '<h1>' + t('hero') + '</h1><p class="lead">' + t('heroSub') + '</p></section>' +
+      '<div class="stats"><div><b>54 000+</b><span>' + t('st1') + '</span></div><div><b>800 000</b><span>' + t('st2') + '</span></div><div><b>3 ' + t('min') + '</b><span>' + t('st3') + '</span></div></div>' +
+      '<a class="btn" href="#/quiz">' + t('start') + ' ' + ic('arrow') + '</a>';
     if (S.bookings.length) h += '<a class="btn sec" href="#/my">' + t('myBookings') + ' (' + S.bookings.length + ')</a>';
     h += '<a class="btn sec" href="#/emp">' + t('forEmp') + '</a>';
-    h += '<div class="card"><p class="muted">🔒 ' + t('privacy') + '</p></div>';
+    h += '<p class="note">' + ic('lock') + ' ' + t('privacy') + '</p>';
     return h;
   }
 
@@ -127,7 +131,7 @@
     });
     h += '</div><h2>' + t('step2') + '</h2><div class="grid">';
     D.interests.forEach(function (i) {
-      h += '<button class="chip ' + (S.sel.indexOf(i.id) >= 0 ? 'on' : '') + '" data-int="' + i.id + '"><span class="e">' + i.e + '</span>' + esc(L(i)) + '</button>';
+      h += '<button class="chip ' + (S.sel.indexOf(i.id) >= 0 ? 'on' : '') + '" data-int="' + i.id + '">' + ic(i.id) + esc(L(i)) + '</button>';
     });
     var ok = S.grade && S.sel.length >= 2 && S.sel.length <= 4;
     h += '</div><button class="btn" id="go" ' + (ok ? '' : 'disabled') + '>' + t('next') + '</button>';
@@ -140,12 +144,11 @@
     r.forEach(function (x, idx) {
       if (idx > 5) return;
       var p = x.p, n = trialsFor(p.id).length, pct = Math.round(x.score * 100);
-      h += '<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/path/' + p.id + '">' +
-        '<div class="row"><b>' + p.e + ' ' + esc(L(p)) + '</b><span class="muted">' + pct + '% ' + t('match') + '</span></div>' +
+      h += '<a class="card pcard" href="#/path/' + p.id + '">' +
+        '<div class="ph">' + ic(p.id) + '<div class="pt"><b>' + esc(L(p)) + '</b><small>' + p.vacancies + ' ' + t('vac') + (n ? ' · ' + t('trials') + ': ' + n : '') + '</small></div><div class="pm">' + pct + '<i>%</i></div></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-        '<p>' + t('salary') + ': <b>' + money(p.salary) + ' ' + t('perMonth') + '</b> · ' + p.vacancies + ' ' + t('vac') + testTag(p) + '</p>' +
-        (x.used.length ? '<p class="muted">' + t('because') + ' ' + x.used.map(function (k) { return interest(k).e + ' ' + L(interest(k)); }).join(', ') + '</p>' : '') +
-        (n ? '<span class="tag ok">' + n + ' ' + t('trials') + '</span>' : '<span class="tag">' + t('noTrials') + '</span>') +
+        '<div class="ps"><b>' + money(p.salary) + ' ₸</b><span>' + t('salary').toLowerCase() + testTag(p) + '</span></div>' +
+        (x.used.length ? '<p class="why">' + t('because') + ' ' + x.used.map(function (k) { return L(interest(k)).toLowerCase(); }).join(', ') + '</p>' : '') +
         '</a>';
     });
     return h;
@@ -154,7 +157,7 @@
   function pathView(id) {
     var p = pathById(id); if (!p) return home();
     var fam = !!S.family, c = calc(p, fam);
-    var h = steps(3) + '<a href="#/results" class="muted">' + t('back') + '</a><h1>' + p.e + ' ' + esc(L(p)) + '</h1>' +
+    var h = steps(3) + '<a href="#/results" class="muted">' + t('back') + '</a><h1 class="ptitle">' + ic(p.id) + esc(L(p)) + '</h1>' +
       '<div class="card"><p><b>' + t('whyHere') + ':</b> ' + esc(L(p.why)) + '</p><p><b>' + t('growth') + ':</b> ' + esc(L(p.grow)) + '</p></div>' +
       '<div class="card"><b>' + t('calcT') + '</b>' + testTag(D.costs.home) +
       '<label class="check"><input type="checkbox" id="fam" ' + (fam ? 'checked' : '') + '> ' + t('liveWithFamily') + '</label>' +
@@ -164,12 +167,12 @@
       '<tr><td>' + t('life') + '</td><td>−' + money(c.home.life) + '</td><td>−' + money(c.almaty.life) + '</td></tr>' +
       '<tr><td><b>' + t('left') + '</b></td><td class="big ' + (c.home.left >= c.almaty.left ? 'good' : '') + '">' + money(c.home.left) + '</td>' +
       '<td class="big ' + (c.almaty.left > c.home.left ? 'good' : '') + '">' + money(c.almaty.left) + '</td></tr></table>' +
-      '<p class="muted">' + t('calcNote') + '</p></div><h2>' + t('trialsT') + '</h2>';
+      '<p class="muted">' + t('calcNote') + '</p><p class="muted" style="font-size:12px">' + t('calcSrc') + '</p></div><h2>' + t('trialsT') + '</h2>';
     var tr = trialsFor(p.id);
     if (!tr.length) h += '<p class="muted">' + t('noTrials') + '</p>';
     tr.forEach(function (x) {
       h += '<div class="card"><b>' + esc(x.org) + '</b>' + testTag(x) +
-        '<p>📅 ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + ' · ' + x.seats + ' ' + t('seats') + '</p>' +
+        '<p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + ' · ' + x.seats + ' ' + t('seats') + '</p>' +
         '<p>' + esc(L(x.tasks)) + '</p><p class="muted">' + t('mentor') + ': ' + esc(x.mentor) + '</p>' +
         '<a class="btn" href="#/book/' + x.id + '">' + t('book') + '</a></div>';
     });
@@ -179,8 +182,8 @@
   function bookView(id) {
     var x = trialById(id); if (!x) return home();
     var p = pathById(x.path);
-    var h = steps(4) + '<a href="#/path/' + x.path + '" class="muted">' + t('back') + '</a><h1>' + p.e + ' ' + esc(x.org) + '</h1>' +
-      '<p>📅 ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p><div class="card"><b>' + t('safetyT') + '</b>';
+    var h = steps(4) + '<a href="#/path/' + x.path + '" class="muted">' + t('back') + '</a><h1>' + esc(x.org) + '</h1>' +
+      '<p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p><div class="card"><b>' + t('safetyT') + '</b>';
     ['s1', 's2', 's3', 's4'].forEach(function (k) { h += '<label class="check"><input type="checkbox" class="sf"> ' + t(k) + '</label>'; });
     h += '</div><p class="muted">' + t('parentHint') + '</p><button class="btn wa" id="send" disabled>' + t('toParent') + '</button>';
     return h;
@@ -197,7 +200,7 @@
     var b = S.bookings.filter(function (z) { return z.code === code; })[0];
     if (!b) return home();
     var x = trialById(b.trial) || {};
-    return '<h1>✅ ' + t('sentT') + '</h1><div class="card"><p>' + t('code') + ': <span class="code">' + code + '</span></p>' +
+    return '<h1>' + t('sentT') + '</h1><div class="card"><p>' + t('code') + ': <span class="code">' + code + '</span></p>' +
       '<p><b>' + esc(x.org || '') + '</b> · ' + (x.date ? fmtDate(x.date) : '') + '</p></div>' +
       '<a class="btn sec" href="#/fb/' + code + '">' + t('afterTrial') + '</a><a class="btn sec" href="#/results">' + t('back') + '</a>';
   }
@@ -207,7 +210,7 @@
     if (!S.bookings.length) return h + '<p class="muted">' + t('empty') + '</p>';
     S.bookings.slice().reverse().forEach(function (b) {
       var x = trialById(b.trial) || {}, p = pathById(x.path) || {};
-      h += '<div class="card"><div class="row"><b>' + (p.e || '') + ' ' + esc(x.org || '') + '</b><span class="code" style="font-size:14px">' + b.code + '</span></div>' +
+      h += '<div class="card"><div class="row"><b>' + esc(x.org || '') + '</b><span class="code" style="font-size:14px">' + b.code + '</span></div>' +
         '<p>' + (x.date ? fmtDate(x.date) + ', ' + x.from + '–' + x.to : '') + '</p>' +
         (S.fb[x.path] ? '<span class="tag ok">✓</span>' : '<a href="#/fb/' + b.code + '">' + t('afterTrial') + '</a>') + '</div>';
     });
@@ -224,7 +227,7 @@
       : 'Здравствуйте! Я родитель ученика ' + d.g + ' класса. Хотим записаться через «Сынап көр» на пробу «' + L(p) + '»: ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Код заявки: ' + d.c + '. Подтвердите, пожалуйста?');
     var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
     return '<h1>' + t('parentT') + '</h1><p class="muted">' + t('parentSub') + '</p>' +
-      '<div class="card"><b>' + p.e + ' ' + esc(L(p)) + '</b><p>🏢 ' + esc(x.org) + '</p><p>📅 ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p>' +
+      '<div class="card"><b class="ptitle">' + ic(p.id) + esc(L(p)) + '</b><p>' + esc(x.org) + '</p><p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p>' +
       '<p>' + esc(x.tasks) + '</p><p class="muted">' + t('mentor') + ': ' + esc(x.mentor) + '</p><p>' + t('code') + ': <span class="code">' + esc(d.c) + '</span></p></div>' +
       '<div class="card"><b>' + t('safetyT') + '</b><p>• ' + t('s1') + '</p><p>• ' + t('s2') + '</p><p>• ' + t('s4p') + '</p></div>' +
       '<a class="btn wa" href="' + url + '" target="_blank" rel="noopener">' + t('parentSend') + '</a><p class="muted">' + t('parentNote') + '</p>';
@@ -243,7 +246,7 @@
   }
 
   function empView() {
-    var opts = D.paths.map(function (p) { return '<option value="' + p.id + '">' + p.e + ' ' + esc(L(p)) + '</option>'; }).join('');
+    var opts = D.paths.map(function (p) { return '<option value="' + p.id + '">' + esc(L(p)) + '</option>'; }).join('');
     return '<a href="#/" class="muted">' + t('back') + '</a><h1>' + t('empT') + '</h1><p class="muted">' + t('empSub') + '</p>' +
       '<div class="card">' +
       '<label>' + t('org') + '</label><input id="f-org" maxlength="60">' +
@@ -269,7 +272,7 @@
     var hsh = location.hash.replace(/^#\/?/, ''), parts = hsh.split('/'), r = parts[0], arg = parts.slice(1).join('/');
     document.documentElement.lang = S.lang;
     document.getElementById('lang').textContent = t('other');
-    document.getElementById('city').textContent = '📍 ' + L(D.city);
+    document.getElementById('city').textContent = L(D.city);
     document.getElementById('foot').innerHTML = 'Youthera Hackathon 2026 · <a href="#/emp">' + t('forEmp') + '</a>';
     var html =
       r === 'quiz' ? quiz() :
@@ -314,7 +317,7 @@
     if (el.id === 'fbsave') {
       var f = {}; app.querySelectorAll('.chip.on').forEach(function (c) { f[c.dataset.q] = c.dataset.v; });
       S.fb[el.dataset.path] = f; save();
-      app.innerHTML = '<h1>🙏 ' + t('fbThanks') + '</h1><a class="btn" href="#/results">' + t('resultsT') + '</a>'; return;
+      app.innerHTML = '<h1>' + t('fbThanks') + '</h1><a class="btn" href="#/results">' + t('resultsT') + '</a>'; return;
     }
     if (el.id === 'f-go') {
       var g = function (k) { return document.getElementById('f-' + k).value.trim(); };
@@ -325,7 +328,7 @@
       if (err) return;
       S.custom.push(nt); save();
       var link = base() + '#/t/' + enc(nt);
-      document.getElementById('f-out').innerHTML = '<div class="card"><p>✅ ' + t('created') + '</p><input readonly value="' + esc(link) + '" onclick="this.select()">' +
+      document.getElementById('f-out').innerHTML = '<div class="card"><p>' + t('created') + '</p><input readonly value="' + esc(link) + '" onclick="this.select()">' +
         '<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(nt.org + ': ' + link) + '">' + t('share') + '</a>' +
         '<a class="btn sec" href="#/path/' + nt.path + '">' + t('detail') + '</a>' +
         '<p class="muted">' + t('forTeam') + '</p><textarea readonly rows="5" onclick="this.select()">' + esc(JSON.stringify(nt) + ',') + '</textarea></div>';
