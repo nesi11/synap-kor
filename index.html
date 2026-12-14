@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ff5c1a">
+<meta name="theme-color" content="#ff6b1a">
 <title>Сынап көр — Түркістанда мамандықты сынап көр</title>
 <meta name="description" content="Туркестан: какая работа есть в городе, сколько платят, и запись на однодневную пробу профессии.">
 <link rel="icon" href="icon.svg">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;900&family=Manrope:wght@500;700;800&display=swap&subset=cyrillic-ext" rel="stylesheet">
 <style>
-:root{--or:#ff5c1a;--or2:#ff8a3d;--bk:#111;--cr:#fff4e6;--tq:#16c4b0;--pk:#ff3d8b;--H:"Unbounded","Arial Black",Impact,sans-serif;--B:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--or:#ff6b1a;--or2:#ff9a5a;--bk:#0a1140;--cr:#eef2ff;--tq:#7cc4ff;--pk:#ff3d8b;--H:"Unbounded","Arial Black",Impact,sans-serif;--B:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;overflow-x:hidden;overflow-x:clip}
 .mqw{overflow:hidden;padding:24px 0;margin:-24px 0}
@@ -25,7 +25,7 @@ a{color:inherit}
 .grain:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* nav */
 .nav{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:10px;padding:14px clamp(16px,4vw,40px);transition:background .3s}
-.nav.solid{background:rgba(17,17,17,.92);color:#fff;backdrop-filter:blur(10px)}
+.nav.solid{background:rgba(10,17,64,.92);color:#fff;backdrop-filter:blur(10px)}
 .brand{font-family:var(--H);font-weight:900;font-size:18px;text-decoration:none;letter-spacing:-.5px;flex:1}
 .pill{border:2px solid currentColor;border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px;background:none;color:inherit;cursor:pointer;text-decoration:none}
 .pill.fill{background:var(--bk);color:var(--or);border-color:var(--bk)}
@@ -171,7 +171,7 @@ footer{background:var(--bk);color:var(--cr);padding:30px clamp(16px,5vw,64px);fo
     <div class="shadow"></div>
     <div class="pass" id="pass">
       <div class="face front">
-        <svg class="dome" viewBox="0 0 100 100" fill="none" stroke="#ff5c1a" stroke-width="3"><path d="M10 95V55a40 40 0 0 1 80 0v40"/><path d="M2 95h96"/><path d="M38 95V70a12 12 0 0 1 24 0v25"/><path d="M50 5v10"/></svg>
+        <svg class="dome" viewBox="0 0 100 100" fill="none" stroke="#ff6b1a" stroke-width="3"><path d="M10 95V55a40 40 0 0 1 80 0v40"/><path d="M2 95h96"/><path d="M38 95V70a12 12 0 0 1 24 0v25"/><path d="M50 5v10"/></svg>
         <div class="eyebrow" style="opacity:.6" data-kk="Сынақ билеті" data-ru="Пропуск на пробу">Сынақ билеті</div>
         <div class="chip"></div>
         <div class="role" id="role"><em>Гид</em><br>Түркістан</div>
@@ -254,15 +254,15 @@ footer{background:var(--bk);color:var(--cr);padding:30px clamp(16px,5vw,64px);fo
 
 <footer><span>Сынап көр · Youthera Hackathon 2026</span><span data-kk="Мамандық деректері: бағалау және ашық дереккөздер" data-ru="Данные профессий: оценка и открытые источники">Мамандық деректері: бағалау және ашық дереккөздер</span></footer>
 
-<script src="data.js?v=9"></script>
-<script src="icons.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="icons.js?v=10"></script>
 <script>
 (function(){
   var D = window.DATA, IC = window.ICONS || {};
   var lang = 'kk';
   try { var st = JSON.parse(localStorage.getItem('sk') || '{}'); if (st.lang) lang = st.lang; } catch (e) {}
   var fmt = function(n){ return Math.round(n).toLocaleString('ru-RU').replace(/[\s,]/g,' ').replace(/ /g,' '); };
-  var colors = ['#ff5c1a','#16c4b0','#ffd23f','#ff3d8b','#111','#7c5cff','#2fbf71','#ff8a3d'];
+  var colors = ['#ff6b1a','#7cc4ff','#ffd23f','#ff3d8b','#0a1140','#7c5cff','#2fbf71','#ff8a3d'];
 
   function setLang(l){
     lang = l; document.documentElement.lang = l;
@@ -277,8 +277,8 @@ footer{background:var(--bk);color:var(--cr);padding:30px clamp(16px,5vw,64px);fo
   function buildRail(){
     var h = '';
     D.paths.forEach(function(p,i){
-      var c = colors[i % colors.length], dark = c === '#111';
-      h += '<a class="card rv in" href="app.html#/path/'+p.id+'" style="background:'+c+';color:'+(dark?'#fff4e6':'#111')+';text-decoration:none">' +
+      var c = colors[i % colors.length], dark = c === '#0a1140';
+      h += '<a class="card rv in" href="app.html#/path/'+p.id+'" style="background:'+c+';color:'+(dark?'#eef2ff':'#0a1140')+';text-decoration:none">' +
         '<span class="num">0'+(i+1)+'</span><div class="ico">'+(IC[p.id]||'')+'</div>' +
         '<h3>'+(p[lang])+'</h3><p>'+(p.why[lang])+'</p>' +
         '<div class="sal">'+fmt(p.salary)+' ₸<small>'+(lang==='kk'?'бастапқы жалақы / ай':'зарплата новичка / мес')+(p.test?(lang==='kk'?' · бағалау':' · оценка'):'')+'</small></div></a>';
@@ -329,7 +329,7 @@ footer{background:var(--bk);color:var(--cr);padding:30px clamp(16px,5vw,64px);fo
   requestAnimationFrame(loop);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) requestAnimationFrame(loop); });
   // искры
-  for (var i = 0; i < 10; i++) { var s = document.createElement('span'); s.className = 'spark'; s.style.left = (10 + Math.random()*80) + '%'; s.style.bottom = (5 + Math.random()*30) + '%'; s.style.animationDelay = (Math.random()*6) + 's'; s.style.width = s.style.height = (4 + Math.random()*8) + 'px'; if (i%3===0) s.style.background = '#16c4b0'; stage.appendChild(s); }
+  for (var i = 0; i < 10; i++) { var s = document.createElement('span'); s.className = 'spark'; s.style.left = (10 + Math.random()*80) + '%'; s.style.bottom = (5 + Math.random()*30) + '%'; s.style.animationDelay = (Math.random()*6) + 's'; s.style.width = s.style.height = (4 + Math.random()*8) + 'px'; if (i%3===0) s.style.background = '#7cc4ff'; stage.appendChild(s); }
 
   // появление при скролле + счётчики
   var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target);
