@@ -221,7 +221,7 @@
       '<td class="big ' + (c.almaty.left > c.home.left ? 'good' : '') + '">' + money(c.almaty.left) + '</td></tr></table>' +
       '<p class="muted">' + t('calcNote') + '</p><p class="muted" style="font-size:12px">' + t('calcSrc') + '</p></div><h2>' + t('trialsT') + '</h2>';
     var tr = trialsFor(p.id);
-    if (!tr.length) h += '<p class="muted">' + t('noTrials') + '</p>';
+    if (!tr.length) h += '<div class="notrial"><b>' + t('noTrials') + '</b><p>' + t('noTrialsTxt') + '</p><a class="btn sec" href="#/trials">' + (S.lang === 'kk' ? 'Барлық сынақтар' : 'Все пробы') + ' ' + ic('arrow') + '</a></div>';
     tr.forEach(function (x) {
       h += '<div class="card"><b>' + esc(x.org) + '</b>' + demoTag(x) +
         '<p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + ' · ' + x.seats + ' ' + t('seats') + '</p>' +
