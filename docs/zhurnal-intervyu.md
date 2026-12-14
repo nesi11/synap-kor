@@ -47,3 +47,19 @@
 ## Неожиданное
 
 Все 3 школьницы собираются уехать: в другой город, в Астану, за границу. Причины: «нет вузов для моей специальности», «хочу увидеть другие страны». По кейсу это нормальный выбор, мы не отговариваем. Поэтому в продукте есть экран «Как поступить», а проба остаётся способом проверить профессию до выбора вуза, где бы он ни был.
+
+## Скриншоты переписок со школьниками
+
+Имена и номера телефонов размыты.
+
+**Интервью 1** (9 кл., КТЛ)
+
+<img src="screens/s1-1.jpg" width="180"> <img src="screens/s1-2.jpg" width="180"> <img src="screens/s1-3.jpg" width="180"> <img src="screens/s1-4.jpg" width="180"> <img src="screens/s1-5.jpg" width="180">
+
+**Интервью 2** (11 кл., КТЛ)
+
+<img src="screens/s2-1.jpg" width="180"> <img src="screens/s2-2.jpg" width="180"> <img src="screens/s2-3.jpg" width="180"> <img src="screens/s2-4.jpg" width="180"> <img src="screens/s2-5.jpg" width="180"> <img src="screens/s2-6.jpg" width="180"> <img src="screens/s2-7.jpg" width="180">
+
+**Интервью 3** (9 кл., обычная школа)
+
+<img src="screens/s3-1.jpg" width="180"> <img src="screens/s3-2.jpg" width="180"> <img src="screens/s3-3.jpg" width="180"> <img src="screens/s3-4.jpg" width="180">
