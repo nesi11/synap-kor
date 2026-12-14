@@ -145,12 +145,29 @@
       '</div></div><div class="t3d-shine"></div></div>';
   }
 
+  function trialCards(n) {
+    var list = allTrials().slice().sort(function (x, y) { return x.date < y.date ? -1 : 1; });
+    if (n) list = list.slice(0, n);
+    return list.map(function (x, i) {
+      var p = pathById(x.path);
+      return '<div class="card trial rv" style="--d:' + (i * 50) + 'ms"><div class="tr-h">' + ic(x.path) + '<div><small>' + esc(p ? L(p) : '') + '</small><b>' + esc(x.org) + '</b>' + demoTag(x) + '</div></div>' +
+        '<p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + ' · ' + x.seats + ' ' + t('seats') + '</p>' +
+        '<p>' + esc(L(x.tasks)) + '</p><a class="btn" href="#/book/' + x.id + '">' + t('book') + ' ' + ic('arrow') + '</a></div>';
+    }).join('');
+  }
+  function trialsView() {
+    return '<a href="#/" class="muted">' + t('back') + '</a><h1>' + (S.lang === 'kk' ? 'Барлық сынақтар' : 'Все пробы') + '</h1><p class="muted">' +
+      (S.lang === 'kk' ? '2–4 сағат, демалыс немесе каникул күні, тәлімгер қасында.' : '2–4 часа, в выходной или на каникулах, рядом наставник.') + '</p>' + trialCards(0);
+  }
+
   function home() {
     var h = '<section class="hero"><div class="scene t3d" data-max="40" aria-hidden="true"><div class="t3d-in">' + phone3d() + '</div><div class="t3d-shine"></div></div><span class="drag-hint">↻ ' + (S.lang === 'kk' ? 'бұрап көр' : 'покрути') + '</span><p class="eyebrow">' + ic('pin') + ' ' + esc(L(D.city)) + '</p>' +
       '<h1>' + t('hero') + '</h1><p class="lead">' + t('heroSub') + '</p></section>' +
       '<div class="stats"><div><b>54 000+</b><span>' + t('st1') + '</span></div><div><b>800 000</b><span>' + t('st2') + '</span></div><div><b>3 ' + t('min') + '</b><span>' + t('st3') + '</span></div></div>' +
       '<a class="btn" href="#/quiz">' + t('start') + ' ' + ic('arrow') + '</a>';
     if (S.bookings.length) h += '<a class="btn sec" href="#/my">' + t('myBookings') + ' (' + S.bookings.length + ')</a>';
+    h += '<h2>' + (S.lang === 'kk' ? 'Түркістандағы сынақтар' : 'Пробы в Туркестане') + '</h2><p class="muted">' + (S.lang === 'kk' ? 'Басты әрекет: бір күн нақты жұмыс орнында. Өтінімді ата-анаң жібереді.' : 'Главное действие: один день на настоящей работе. Заявку отправляет родитель.') + '</p>' + trialCards(4) +
+      '<a class="btn sec" href="#/trials">' + (S.lang === 'kk' ? 'Барлық сынақтар' : 'Все пробы') + ' (' + allTrials().length + ') ' + ic('arrow') + '</a>';
     h += '<h2>' + (S.lang === 'kk' ? '27 мамандық' : '27 профессий') + '</h2><div class="car">' + D.paths.map(function (p, i) {
       return '<a class="car-i" href="#/path/' + p.id + '" style="--d:' + (i * 40) + 'ms">' + ic(p.id) + '<b>' + esc(L(p)) + '</b><small>' + money(p.salary) + ' ₸</small></a>'; }).join('') + '</div>';
     h += '<a class="btn sec" href="#/emp">' + t('forEmp') + '</a>';
@@ -431,6 +448,7 @@
       r === 'path' ? pathView(arg) :
       r === 'edu' ? eduView(arg) :
       r === 'uni' ? uniView(arg) :
+      r === 'trials' ? trialsView() :
       r === 'book' ? bookView(arg) :
       r === 'sent' ? sentView(arg) :
       r === 'my' ? myView() :

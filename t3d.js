@@ -20,9 +20,12 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('pointerleave', function () { st.hover = null; });
     if (el.dataset.flip === '1') el.addEventListener('click', function () { if ((st.moved || 0) < 6) { st.ry = Math.round(st.ry / 180) * 180 + 180; st.vy = 0; } });
-    items.push({ el: el, inner: inner, st: st, max: max, free: free });
+    items.push({ el: el, inner: inner, st: st, max: max, free: free }); start();
   }
+  var running = false;
+  function start() { if (!running) { running = true; requestAnimationFrame(tick); } }
   function tick(now) {
+    if (document.hidden || !items.length) { running = false; return; }
     for (var i = items.length - 1; i >= 0; i--) {
       var it = items[i], s = it.st;
       if (!document.body.contains(it.el)) { items.splice(i, 1); continue; }
@@ -37,8 +40,8 @@
       s.rx = Math.max(-60, Math.min(60, s.rx));
       it.inner.style.transform = 'rotateX(' + s.rx.toFixed(2) + 'deg) rotateY(' + s.ry.toFixed(2) + 'deg)';
     }
-    requestAnimationFrame(tick);
+    if (items.length) requestAnimationFrame(tick); else running = false;
   }
-  requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) start(); });
   window.T3D = { scan: function (root) { (root || document).querySelectorAll('.t3d').forEach(attach); } };
 })();
