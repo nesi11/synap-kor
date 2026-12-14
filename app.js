@@ -170,6 +170,7 @@
     var fam = !!S.family, c = calc(p, fam);
     var h = steps(3) + '<a href="#/results" class="muted">' + t('back') + '</a><h1 class="ptitle">' + ic(p.id) + esc(L(p)) + '</h1>' +
       '<div class="card"><p><b>' + t('whyHere') + ':</b> ' + esc(L(p.why)) + '</p><p><b>' + t('growth') + ':</b> ' + esc(L(p.grow)) + '</p></div>' +
+      '<a class="btn sec" href="#/edu/' + p.id + '">' + (S.lang === 'kk' ? 'Қалай оқуға түсуге болады' : 'Как поступить на эту профессию') + ' ' + ic('arrow') + '</a>' +
       '<div class="card"><b>' + t('calcT') + '</b>' + testTag(D.costs.home) +
       '<label class="check"><input type="checkbox" id="fam" ' + (fam ? 'checked' : '') + '> ' + t('liveWithFamily') + '</label>' +
       '<table class="cmp"><tr><th></th><th>' + esc(L(D.city)) + '</th><th>Алматы</th></tr>' +
@@ -281,6 +282,66 @@
     return '';
   }
 
+  // ---------- поступление ----------
+  var BUD = [[0, { kk: 'Тек грант', ru: 'Только грант' }], [1000000, { kk: 'Жылына 1 млн-ға дейін', ru: 'До 1 млн в год' }],
+    [3000000, { kk: '1–3 млн', ru: '1–3 млн' }], [99000000, { kk: '3 млн-нан көп', ru: 'Больше 3 млн' }]];
+  var WH = [['turk', { kk: 'Түркістанда', ru: 'В Туркестане' }], ['kz', { kk: 'Қазақстанда', ru: 'В Казахстане' }],
+    ['abroad', { kk: 'Шетелде', ru: 'За границей' }], ['any', { kk: 'Әлі шешпедім', ru: 'Ещё не решил(а)' }]];
+  function eduView(id) {
+    var E = window.EDU, p = pathById(id), e = E && E.paths[id]; if (!p || !e) return home();
+    var where = S.where || 'any', bud = S.bud == null ? -1 : S.bud, kk = S.lang === 'kk';
+    var h = '<a href="#/path/' + p.id + '" class="muted">' + t('back') + '</a><h1 class="ptitle">' + ic(p.id) + esc(L(p)) + '</h1>' +
+      '<p class="muted">' + (kk ? 'Қайда оқуға түсуге болады, не тапсыру керек, қанша тұрады' : 'Куда поступить, что сдавать и сколько это стоит') + '</p>' +
+      '<div class="card"><b>' + (kk ? 'ҰБТ бейіндік пәндері' : 'Профильные предметы ЕНТ') + ':</b> ' +
+      (e.ent ? esc(L(e.ent)) + '<br><span class="muted">' + (kk ? 'Грантқа ең аз шек' : 'Минимальный порог для гранта') + ': ' + e.min + ' / 140</span>'
+        : (kk ? 'ҰБТ керек емес: колледж арқылы, аттестат бойынша' : 'ЕНТ не нужен: через колледж, по аттестату')) +
+      (e.col ? '<br><span class="muted">' + (kk ? 'Колледж арқылы да болады (9 немесе 11 сыныптан кейін)' : 'Можно и через колледж (после 9 или 11 класса)') + '</span>' : '') +
+      '<p class="muted" style="font-size:12px">' + (kk ? 'Пәндер үйлесімін testcenter.kz-тен тексер' : 'Сочетание предметов проверь на testcenter.kz') + '</p></div>';
+    h += '<h2>' + (kk ? 'Қайда оқығың келеді?' : 'Где хочешь учиться?') + '</h2><div class="grid">';
+    WH.forEach(function (w) { h += '<button class="chip ' + (where === w[0] ? 'on' : '') + '" data-where="' + w[0] + '">' + esc(L(w[1])) + '</button>'; });
+    h += '</div><h2>' + (kk ? 'Отбасы жылына қанша төлей алады?' : 'Сколько семья может платить в год?') + '</h2>' +
+      '<p class="muted">' + (kk ? 'Ата-анаңмен бірге таңда. Бұл ешқайда жіберілмейді.' : 'Выбери вместе с родителями. Это никуда не отправляется.') + '</p><div class="grid">';
+    BUD.forEach(function (b, i) { h += '<button class="chip ' + (bud === i ? 'on' : '') + '" data-bud="' + i + '">' + esc(L(b[1])) + '</button>'; });
+    h += '</div>';
+    var max = bud < 0 ? 99000000 : BUD[bud][0];
+    var AL = D.costs.almaty, liveYear = (AL.rent + AL.life) * 10, stip = 52372 * 10;
+    if (bud === 0) h += '<div class="card"><b>' + (kk ? 'Сенің жолың: грант' : 'Твой путь: грант') + '</b><p>' +
+      (e.ent ? (kk ? 'Мақсат: ҰБТ-дан ' + Math.max(e.min + 30, 90) + '+ балл. Шек ' + e.min + ', бірақ грант конкурсы жоғары. 10 сыныптан дайындал.'
+                   : 'Цель: ' + Math.max(e.min + 30, 90) + '+ баллов ЕНТ. Порог ' + e.min + ', но конкурс на грант выше. Готовься с 10 класса.')
+             : (kk ? 'Мақсат: колледж гранты, аттестаттың жоғары орташа балы.' : 'Цель: грант колледжа, высокий средний балл аттестата.')) + '</p></div>';
+    h += '<h2>' + (kk ? 'Нұсқалар' : 'Варианты') + '</h2>';
+    var shown = 0;
+    E.options.forEach(function (o) {
+      if (where !== 'any' && o.where !== where) return;
+      if (o.colOnly && !e.col) return;
+      if (!o.grant && o.cost > max) return;
+      if (o.id === 'college' && id === 'doctor') return;
+      shown++;
+      h += '<div class="card"><b>' + esc(L(o.t)) + '</b> <span class="tag ' + (o.grant ? 'ok' : '') + '">' + (o.grant ? (kk ? 'грант' : 'грант') : (kk ? 'ақылы' : 'платно')) + '</span>' +
+        '<p>' + esc(L(o.d)) + '</p>';
+      if (o.live) h += '<p class="muted">' + (kk ? 'Алматыда тұру: ≈' + money(liveYear) + ' ₸ оқу жылына (пәтер ' + money(AL.rent) + ' + тамақ ' + money(AL.life) + ' × 10 ай). Грант болса, стипендия ' + money(stip) + ' ₸ жабады. Жатақхана әлдеқайда арзан.'
+        : 'Жизнь в Алматы: ≈' + money(liveYear) + ' ₸ за учебный год (квартира ' + money(AL.rent) + ' + еда ' + money(AL.life) + ' × 10 мес.). С грантом стипендия покроет ' + money(stip) + ' ₸. Общежитие намного дешевле.') + '</p>';
+      if (o.cost && !o.grant) h += '<p><b>' + (kk ? 'Жылына барлығы' : 'Итого в год') + ': ≈' + money(o.cost + (o.live ? liveYear : 0)) + '+ ₸</b>' + (o.est ? ' <span class="tag">' + t('test') + '</span>' : '') + '</p>';
+      h += '<p style="font-size:13px"><a href="' + esc(o.src) + '" target="_blank" rel="noopener">' + (kk ? 'Дереккөз' : 'Источник') + '</a>' +
+        (o.rev ? ' · <a href="https://2gis.kz/' + (o.where === 'turk' ? 'turkestan' : 'almaty') + '/search/' + encodeURIComponent(o.rev) + '" target="_blank" rel="noopener">' + (kk ? '2ГИС-тегі нақты пікірлер' : 'Реальные отзывы в 2ГИС') + '</a>' : '') + '</p></div>';
+    });
+    if (!shown) h += '<p class="muted">' + (kk ? 'Бұл бюджетпен тек грант нұсқалары. «Тек грант» таңда.' : 'С таким бюджетом подходят только гранты. Выбери «Только грант».') + '</p>';
+    h += '<h2>' + (kk ? 'Не тапсыру керек' : 'Что сдавать') + '</h2>';
+    E.exams.forEach(function (x) {
+      if (where !== 'any' && x.for.indexOf(where) < 0) return;
+      if (x.only && x.only.indexOf(id) < 0) return;
+      h += '<div class="card"><b>' + esc(L(x.n)) + '</b> <span class="tag">' + esc(L(x.price)) + '</span><p>' + esc(L(x.d)) + '</p>' +
+        (x.link ? '<p style="font-size:13px"><a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(x.link.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + '</a></p>' : '') + '</div>';
+    });
+    h += '<h2>' + (kk ? 'Тегін дайындық' : 'Где готовиться бесплатно') + '</h2><div class="card">';
+    E.prep.forEach(function (x) { h += '<p><a href="' + esc(x.link) + '" target="_blank" rel="noopener"><b>' + esc(x.n) + '</b></a>: ' + esc(L(x.d)) + '</p>'; });
+    h += '</div><div class="card"><b>' + (kk ? 'Алдымен сынап көр' : 'Сначала попробуй') + '</b><p>' +
+      (kk ? 'Оқуға 4 жыл мен ақша жұмсамас бұрын, мамандықты бір күн сынап көр.' : 'Прежде чем тратить 4 года и деньги на учёбу, попробуй профессию один день.') + '</p>' +
+      '<a class="btn" href="#/path/' + p.id + '">' + (kk ? 'Сынақтарды көру' : 'Смотреть пробы') + ' ' + ic('arrow') + '</a></div>' +
+      '<p class="muted" style="font-size:12px">' + (kk ? 'Деректер 14.12.2026 тексерілді. Әр карточкада дереккөз бар.' : 'Данные проверены 14.12.2026. Источник у каждой карточки.') + '</p>';
+    return h;
+  }
+
   // ---------- роутер ----------
   function render() {
     var hsh = location.hash.replace(/^#\/?/, ''), parts = hsh.split('/'), r = parts[0], arg = parts.slice(1).join('/');
@@ -292,6 +353,7 @@
       r === 'quiz' ? quiz() :
       r === 'results' ? (S.sel.length ? results() : quiz()) :
       r === 'path' ? pathView(arg) :
+      r === 'edu' ? eduView(arg) :
       r === 'book' ? bookView(arg) :
       r === 'sent' ? sentView(arg) :
       r === 'my' ? myView() :
@@ -312,6 +374,8 @@
       if (i >= 0) S.sel.splice(i, 1); else if (S.sel.length < 4) S.sel.push(el.dataset.int);
       save(); var y = window.scrollY; render(); window.scrollTo(0, y); return;
     }
+    if (el.dataset.where) { S.where = el.dataset.where; save(); var yw = window.scrollY; render(); window.scrollTo(0, yw); return; }
+    if (el.dataset.bud) { S.bud = +el.dataset.bud; save(); var yb = window.scrollY; render(); window.scrollTo(0, yb); return; }
     if (el.id === 'go') { location.hash = '#/results'; return; }
     if (el.id === 'send') {
       var id = location.hash.split('/')[2], x = trialById(id), code = newCode();
