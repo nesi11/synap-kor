@@ -366,7 +366,7 @@
     var life = u.city === 'almaty' ? D.costs.almaty.life : u.city === 'turkestan' ? D.costs.home.life : 110000;
     var away = u.city !== 'turkestan', yearRent = c.rent * 10, yearLife = life * 10, stip = 52372 * 10;
     var h = '<a href="#/edu/' + (p ? p.id : '') + '" class="muted">' + t('back') + '</a>' +
-      '<div class="uhero rv"><span class="uc">' + ic('pin') + ' ' + esc(L(c)) + (c.km ? ' · ≈' + c.km + ' ' + (kk ? 'км Түркістаннан' : 'км от Туркестана') : '') + '</span>' +
+      '<div class="uhero rv"><div class="cityart">' + ((window.ART || {})[u.city] || (window.ART || {}).city || '') + '</div><span class="uc">' + ic('pin') + ' ' + esc(L(c)) + (c.km ? ' · ≈' + c.km + ' ' + (kk ? 'км Түркістаннан' : 'км от Туркестана') : '') + '</span>' +
       '<h1>' + esc(L(u.n)) + '</h1>' +
       (u.qs ? '<div class="qs"><b>#' + esc(u.qs) + '</b><span>QS World University Rankings 2026<br>' + (kk ? 'әлемнің ең үздік ЖОО-лары' : 'лучшие вузы мира') + '</span></div>' : '') + '</div>';
     if (p && e) h += '<div class="card rv"><b>' + esc(L(p)) + '</b><p>' + (kk ? 'ҰБТ' : 'ЕНТ') + ': ' + (e.ent ? esc(L(e.ent)) : '—') + ' · ' + (kk ? 'шек' : 'порог') + ' ' + (u.id === 'nu' ? '85 (англ.) + IELTS 6.0' : e.min) + '</p>' +
