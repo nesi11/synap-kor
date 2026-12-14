@@ -466,14 +466,17 @@
     });
   }
 
+  // Без перерисовки страницы: школьница на тесте сказала, что при выборе интересов «страница будто обновляется»
+  function quizOk() { var g = document.getElementById('go'); if (g) g.disabled = !(S.grade && S.sel.length >= 2 && S.sel.length <= 4); }
+
   // ---------- события ----------
   app.addEventListener('click', function (e) {
     var el = e.target.closest('button'); if (!el) return;
-    if (el.dataset.grade) { var yg = window.scrollY; S.grade = +el.dataset.grade; save(); render(false); window.scrollTo(0, yg); return; }
+    if (el.dataset.grade) { S.grade = +el.dataset.grade; save(); app.querySelectorAll('[data-grade]').forEach(function (b) { b.classList.toggle('on', +b.dataset.grade === S.grade); }); quizOk(); return; }
     if (el.dataset.int) {
       var i = S.sel.indexOf(el.dataset.int);
       if (i >= 0) S.sel.splice(i, 1); else if (S.sel.length < 4) S.sel.push(el.dataset.int);
-      save(); var y = window.scrollY; render(false); window.scrollTo(0, y); if (window.T3D) T3D.scan(app); return;
+      save(); el.classList.toggle('on', S.sel.indexOf(el.dataset.int) >= 0); quizOk(); return;
     }
     if (el.dataset.where) { S.where = el.dataset.where; save(); var yw = window.scrollY; render(false); window.scrollTo(0, yw); return; }
     if (el.dataset.bud) { S.bud = +el.dataset.bud; save(); var yb = window.scrollY; render(false); window.scrollTo(0, yb); return; }
