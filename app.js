@@ -90,17 +90,27 @@
   }
 
   // ---------- проверка пробы работодателя ----------
-  var DANGER = ['высот', 'химик', 'ночью', 'ночн', 'тяжёл', 'тяжел', 'грузчик', 'биіктік', 'химия', 'түнде', 'ауыр жүк'];
+  var DANGER = ['высот', 'химик', 'кислот', 'ночью', 'ночн', 'тяжёл', 'тяжел', 'грузчик', 'погруз', 'сварк', 'болгарк', 'пил', 'нож', 'электрощит', 'под напряж', 'алкогол', 'табак', 'кальян', 'бар ', 'биіктік', 'химия', 'түнде', 'ауыр жүк', 'арақ', 'темекі'];
+  // Ключевые слова — только подсказка. Главная защита — чек-лист, который работодатель подтверждает целиком.
+  var SAFETY = ['sf1', 'sf2', 'sf3', 'sf4', 'sf5'];
+  // Пробы только вне учёбы: выходные и школьные каникулы РК (примерные даты 2026–2027 уч. года)
+  var HOLIDAYS = [[10, 27, 11, 2], [12, 29, 1, 7], [3, 19, 3, 29], [6, 1, 8, 31]]; // [мес, день, мес, день]
+  function inRange(m, d, r) {
+    var v = m * 100 + d, a = r[0] * 100 + r[1], b = r[2] * 100 + r[3];
+    return a <= b ? (v >= a && v <= b) : (v >= a || v <= b);
+  }
   function isTrialDay(iso) {
-    var d = new Date(iso + 'T00:00:00'); if (isNaN(d)) return false;
-    var wd = d.getDay(), m = d.getMonth() + 1, day = d.getDate();
-    var winter = (m === 12 && day >= 25) || (m === 1 && day <= 7);
-    var summer = m >= 6 && m <= 8;
-    return wd === 0 || wd === 6 || winter || summer;
+    var dt = new Date(iso + 'T00:00:00'); if (isNaN(dt)) return false;
+    var wd = dt.getDay(), m = dt.getMonth() + 1, d = dt.getDate();
+    if (wd === 0 || wd === 6) return true;
+    for (var i = 0; i < HOLIDAYS.length; i++) if (inRange(m, d, HOLIDAYS[i])) return true;
+    return false;
   }
   function minutes(hm) { var p = (hm || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
   function validateTrial(x) {
     if (!x.org || !x.path || !x.date || !x.from || !x.to || !x.tasks || !x.mentor) return t('eFill');
+    if (!/^7\d{10}$/.test(x.phone || '')) return t('ePhone');
+    if (!x.safe) return t('eSafe');
     var len = minutes(x.to) - minutes(x.from);
     if (!(len > 0) || len > 240) return t('eLong');
     if (!isTrialDay(x.date)) return t('eDay');
@@ -112,6 +122,7 @@
   // ---------- экраны ----------
   function steps(n) { var h = '<div class="steps">'; for (var i = 1; i <= 4; i++) h += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return h + '</div>'; }
   function testTag(x) { return x && x.test ? ' <span class="tag">' + t('test') + '</span>' : ''; }
+  function demoTag(x) { return x && x.test ? ' <span class="tag">' + t('demo') + '</span>' : ''; }
 
   function home() {
     var h = '<section class="hero"><div class="hero-art">' + ic('guide') + '</div><p class="eyebrow">' + ic('pin') + ' ' + esc(L(D.city)) + '</p>' +
@@ -171,7 +182,7 @@
     var tr = trialsFor(p.id);
     if (!tr.length) h += '<p class="muted">' + t('noTrials') + '</p>';
     tr.forEach(function (x) {
-      h += '<div class="card"><b>' + esc(x.org) + '</b>' + testTag(x) +
+      h += '<div class="card"><b>' + esc(x.org) + '</b>' + demoTag(x) +
         '<p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + ' · ' + x.seats + ' ' + t('seats') + '</p>' +
         '<p>' + esc(L(x.tasks)) + '</p><p class="muted">' + t('mentor') + ': ' + esc(x.mentor) + '</p>' +
         '<a class="btn" href="#/book/' + x.id + '">' + t('book') + '</a></div>';
@@ -226,11 +237,13 @@
       ? 'Сәлеметсіз бе! Мен ' + d.g + '-сынып оқушысының ата-анасымын. «Сынап көр» арқылы «' + L(p) + '» сынағына жазылғымыз келеді: ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Өтінім коды: ' + d.c + '. Растап жібересіз бе?'
       : 'Здравствуйте! Я родитель ученика ' + d.g + ' класса. Хотим записаться через «Сынап көр» на пробу «' + L(p) + '»: ' + fmtDate(x.date) + ', ' + x.from + '–' + x.to + '. Код заявки: ' + d.c + '. Подтвердите, пожалуйста?');
     var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+    var noPhone = !phone;
     return '<h1>' + t('parentT') + '</h1><p class="muted">' + t('parentSub') + '</p>' +
       '<div class="card"><b class="ptitle">' + ic(p.id) + esc(L(p)) + '</b><p>' + esc(x.org) + '</p><p class="when">' + ic('cal') + ' ' + fmtDate(x.date) + ', ' + esc(x.from) + '–' + esc(x.to) + '</p>' +
       '<p>' + esc(x.tasks) + '</p><p class="muted">' + t('mentor') + ': ' + esc(x.mentor) + '</p><p>' + t('code') + ': <span class="code">' + esc(d.c) + '</span></p></div>' +
       '<div class="card"><b>' + t('safetyT') + '</b><p>• ' + t('s1') + '</p><p>• ' + t('s2') + '</p><p>• ' + t('s4p') + '</p></div>' +
-      '<a class="btn wa" href="' + url + '" target="_blank" rel="noopener">' + t('parentSend') + '</a><p class="muted">' + t('parentNote') + '</p>';
+      (noPhone ? '<div class="card" style="border-color:#ff5c1a"><b>' + t('demoT') + '</b><p>' + t('demoP') + '</p></div>' : '') +
+      '<a class="btn wa" href="' + url + '" target="_blank" rel="noopener">' + (noPhone ? t('parentSendDemo') : t('parentSend')) + '</a><p class="muted">' + t('parentNote') + '</p>';
   }
 
   function fbView(code) {
@@ -256,7 +269,8 @@
       '<label>' + t('seatsF') + '</label><input id="f-seats" type="number" min="1" max="5" value="2">' +
       '<label>' + t('tasks') + '</label><textarea id="f-tasks" rows="3" maxlength="200"></textarea>' +
       '<label>' + t('mentorF') + '</label><input id="f-mentor" maxlength="60">' +
-      '<label>' + t('phone') + '</label><input id="f-phone" type="tel" placeholder="7700…" maxlength="15">' +
+      '<label>' + t('phone') + '</label><input id="f-phone" type="tel" placeholder="77001234567" maxlength="15">' +
+      '<p style="margin-top:14px"><b>' + t('safeT') + '</b></p>' + SAFETY.map(function (k) { return '<label class="check"><input type="checkbox" class="esf"> ' + t(k) + '</label>'; }).join('') +
       '<p class="err" id="f-err"></p><button class="btn" id="f-go">' + t('create') + '</button></div><div id="f-out"></div>';
   }
 
@@ -322,7 +336,8 @@
     if (el.id === 'f-go') {
       var g = function (k) { return document.getElementById('f-' + k).value.trim(); };
       var nt = { id: 'C' + Date.now().toString(36), path: g('path'), org: g('org'), date: g('date'), from: g('from'), to: g('to'),
-        seats: Math.max(1, Math.min(5, +g('seats') || 1)), tasks: g('tasks'), mentor: g('mentor'), phone: g('phone').replace(/\D/g, '') };
+        seats: Math.max(1, Math.min(5, +g('seats') || 1)), tasks: g('tasks'), mentor: g('mentor'), phone: g('phone').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1'),
+        safe: [].every.call(app.querySelectorAll('.esf'), function (c) { return c.checked; }) };
       var err = validateTrial(nt);
       document.getElementById('f-err').textContent = err;
       if (err) return;
