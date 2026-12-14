@@ -309,23 +309,40 @@
       (e.ent ? (kk ? 'Мақсат: ҰБТ-дан ' + Math.max(e.min + 30, 90) + '+ балл. Шек ' + e.min + ', бірақ грант конкурсы жоғары. 10 сыныптан дайындал.'
                    : 'Цель: ' + Math.max(e.min + 30, 90) + '+ баллов ЕНТ. Порог ' + e.min + ', но конкурс на грант выше. Готовься с 10 класса.')
              : (kk ? 'Мақсат: колледж гранты, аттестаттың жоғары орташа балы.' : 'Цель: грант колледжа, высокий средний балл аттестата.')) + '</p></div>';
-    h += '<h2>' + (kk ? 'Нұсқалар' : 'Варианты') + '</h2>';
+    // вузы
+    var UC = { turk: ['turkestan'], kz: null, any: null };
+    var unis = (where === 'abroad') ? [] : E.unis.filter(function (u) {
+      if (u.f.indexOf(e.f) < 0) return false;
+      if (where === 'turk' && u.city !== 'turkestan') return false;
+      return true;
+    });
+    if (unis.length) {
+      h += '<h2>' + (kk ? 'Саған сай ЖОО-лар' : 'Вузы для тебя') + '</h2><p class="muted">' + (kk ? 'Басып, қала, тұру және мотивацияны қара' : 'Нажми: город, жильё, рейтинг и почему стоит') + '</p><div class="unis">';
+      unis.forEach(function (u, i) {
+        var c = E.cities[u.city];
+        h += '<a class="uni rv" style="--d:' + (i * 60) + 'ms" href="#/uni/' + u.id + '/' + id + '"><span class="uc">' + esc(L(c)) + '</span><b>' + esc(L(u.n)) + '</b>' +
+          '<span class="ur">' + (u.qs ? 'QS #' + esc(u.qs) : (u.en ? (kk ? 'ағылшынша' : 'на английском') : '')) + '</span><span class="ua">' + ic('arrow') + '</span></a>';
+      });
+      h += '</div>';
+    }
+    h += '<h2>' + (kk ? 'Грант пен бағдарламалар' : 'Гранты и программы') + '</h2>';
     var shown = 0;
     E.options.forEach(function (o) {
+      if (o.id === 'yasawi' || o.id === 'nu') return;
       if (where !== 'any' && o.where !== where) return;
       if (o.colOnly && !e.col) return;
       if (!o.grant && o.cost > max) return;
-      if (o.id === 'college' && id === 'doctor') return;
       shown++;
-      h += '<div class="card"><b>' + esc(L(o.t)) + '</b> <span class="tag ' + (o.grant ? 'ok' : '') + '">' + (o.grant ? (kk ? 'грант' : 'грант') : (kk ? 'ақылы' : 'платно')) + '</span>' +
+      h += '<div class="card rv"><b>' + esc(L(o.t)) + '</b> <span class="tag ' + (o.grant ? 'ok' : '') + '">' + (o.grant ? 'грант' : (kk ? 'ақылы' : 'платно')) + '</span>' +
         '<p>' + esc(L(o.d)) + '</p>';
-      if (o.live) h += '<p class="muted">' + (kk ? 'Алматыда тұру: ≈' + money(liveYear) + ' ₸ оқу жылына (пәтер ' + money(AL.rent) + ' + тамақ ' + money(AL.life) + ' × 10 ай). Грант болса, стипендия ' + money(stip) + ' ₸ жабады. Жатақхана әлдеқайда арзан.'
-        : 'Жизнь в Алматы: ≈' + money(liveYear) + ' ₸ за учебный год (квартира ' + money(AL.rent) + ' + еда ' + money(AL.life) + ' × 10 мес.). С грантом стипендия покроет ' + money(stip) + ' ₸. Общежитие намного дешевле.') + '</p>';
-      if (o.cost && !o.grant) h += '<p><b>' + (kk ? 'Жылына барлығы' : 'Итого в год') + ': ≈' + money(o.cost + (o.live ? liveYear : 0)) + '+ ₸</b>' + (o.est ? ' <span class="tag">' + t('test') + '</span>' : '') + '</p>';
-      h += '<p style="font-size:13px"><a href="' + esc(o.src) + '" target="_blank" rel="noopener">' + (kk ? 'Дереккөз' : 'Источник') + '</a>' +
-        (o.rev ? ' · <a href="https://2gis.kz/' + (o.where === 'turk' ? 'turkestan' : 'almaty') + '/search/' + encodeURIComponent(o.rev) + '" target="_blank" rel="noopener">' + (kk ? '2ГИС-тегі нақты пікірлер' : 'Реальные отзывы в 2ГИС') + '</a>' : '') + '</p></div>';
+      if (o.cost && !o.grant) h += '<p><b>' + (kk ? 'Жылына оқу' : 'Учёба в год') + ': ≈' + money(o.cost) + '+ ₸</b>' + (o.est ? ' <span class="tag">' + t('test') + '</span>' : '') + '</p>';
+      h += '<p class="src"><a href="' + esc(o.src) + '" target="_blank" rel="noopener">' + (kk ? 'Дереккөз' : 'Источник') + '</a></p></div>';
     });
-    if (!shown) h += '<p class="muted">' + (kk ? 'Бұл бюджетпен тек грант нұсқалары. «Тек грант» таңда.' : 'С таким бюджетом подходят только гранты. Выбери «Только грант».') + '</p>';
+    if (where === 'abroad' || where === 'any') {
+      h += '<div class="card dip rv"><b>' + (kk ? 'Шетел дипломы Қазақстанда жұмыс істей ме?' : 'Работает ли зарубежный диплом в Казахстане?') + '</b>' +
+        E.diploma[S.lang].map(function (x) { return '<p>' + x + '</p>'; }).join('') +
+        '<p class="src">' + E.diploma.src.map(function (u, i) { return '<a href="' + u + '" target="_blank" rel="noopener">' + (kk ? 'Дереккөз ' : 'Источник ') + (i + 1) + '</a>'; }).join(' · ') + '</p></div>';
+    }
     h += '<h2>' + (kk ? 'Не тапсыру керек' : 'Что сдавать') + '</h2>';
     E.exams.forEach(function (x) {
       if (where !== 'any' && x.for.indexOf(where) < 0) return;
@@ -342,8 +359,44 @@
     return h;
   }
 
+  function uniView(arg) {
+    var E = window.EDU, kk = S.lang === 'kk', parts = arg.split('/'), u = E.unis.filter(function (x) { return x.id === parts[0]; })[0];
+    if (!u) return home();
+    var p = pathById(parts[1]), e = p && E.paths[p.id], c = E.cities[u.city], home = E.cities.turkestan;
+    var life = u.city === 'almaty' ? D.costs.almaty.life : u.city === 'turkestan' ? D.costs.home.life : 110000;
+    var away = u.city !== 'turkestan', yearRent = c.rent * 10, yearLife = life * 10, stip = 52372 * 10;
+    var h = '<a href="#/edu/' + (p ? p.id : '') + '" class="muted">' + t('back') + '</a>' +
+      '<div class="uhero rv"><span class="uc">' + ic('pin') + ' ' + esc(L(c)) + (c.km ? ' · ≈' + c.km + ' ' + (kk ? 'км Түркістаннан' : 'км от Туркестана') : '') + '</span>' +
+      '<h1>' + esc(L(u.n)) + '</h1>' +
+      (u.qs ? '<div class="qs"><b>#' + esc(u.qs) + '</b><span>QS World University Rankings 2026<br>' + (kk ? 'әлемнің ең үздік ЖОО-лары' : 'лучшие вузы мира') + '</span></div>' : '') + '</div>';
+    if (p && e) h += '<div class="card rv"><b>' + esc(L(p)) + '</b><p>' + (kk ? 'ҰБТ' : 'ЕНТ') + ': ' + (e.ent ? esc(L(e.ent)) : '—') + ' · ' + (kk ? 'шек' : 'порог') + ' ' + (u.id === 'nu' ? '85 (англ.) + IELTS 6.0' : e.min) + '</p>' +
+      (u.cost ? '<p>' + (kk ? 'Ақылы: жылына ' : 'Платно: ') + esc(u.cost) + (kk ? '' : ' в год') + '</p>' : '') +
+      (u.serpin ? '<p><span class="tag ok">«Серпін»</span> ' + (kk ? 'ауыл мектебінің түлегі болсаң: грант + жатақхана' : 'если ты из сельской школы: грант + общежитие') + '</p>' : '') + '</div>';
+    h += '<h2>' + (kk ? 'Қала' : 'Город') + '</h2><div class="card rv"><p>' + esc(L(c.about)) + '</p></div>';
+    h += '<h2>' + (kk ? 'Тұру' : 'Проживание') + '</h2><div class="card rv"><table class="cmp">' +
+      '<tr><td>' + (kk ? '1 бөлмелі пәтер' : 'Квартира 1-комн.') + '</td><td class="big">' + (away ? money(c.rent) : '0') + ' ₸</td></tr>' +
+      '<tr><td>' + (kk ? 'Тамақ, жол' : 'Еда, транспорт') + '</td><td>' + money(life) + ' ₸</td></tr>' +
+      '<tr><td><b>' + (kk ? 'Оқу жылына (10 ай)' : 'За учебный год (10 мес.)') + '</b></td><td class="big">' + money((away ? yearRent : 0) + yearLife) + ' ₸</td></tr></table>' +
+      '<p class="muted">' + (away ? (kk ? 'Жатақхана: пәтерден бірнеше есе арзан, орын болса беріледі. Грант стипендиясы жылына ' + money(stip) + ' ₸ жабады.' : 'Общежитие: в разы дешевле квартиры, даётся при наличии мест. Стипендия на гранте покроет ' + money(stip) + ' ₸ в год.')
+        : (kk ? 'Үйде тұрасың: Алматымен салыстырғанда жылына ≈' + money(D.costs.almaty.rent * 10) + ' ₸ үнем.' : 'Живёшь дома: экономия ≈' + money(D.costs.almaty.rent * 10) + ' ₸ в год по сравнению с Алматы.')) + '</p>' +
+      '<p class="src">' + (kk ? 'Пәтер: krisha.kz / zakon.kz (м² бағасы × 40 м²), тамақ — бағалау' : 'Аренда: krisha.kz / zakon.kz (цена м² × 40 м²), еда — оценка') + '</p></div>';
+    // мотивация
+    var mot = [];
+    if (u.qs) mot.push(kk ? 'Бұл ЖОО әлемдік QS рейтингінде #' + u.qs + '. Мұндай диплом бүкіл елде бағаланады.' : 'Этот вуз в мировом рейтинге QS на месте #' + u.qs + '. Такой диплом ценят по всей стране.');
+    if (away) mot.push(kk ? 'Мықты дипломмен Түркістанға оралсаң, сирек маман боласың. Пәтер мұнда ' + money(c.rent - home.rent) + ' ₸ арзан: сол жалақымен айына көбірек ақша қалады.'
+      : 'Вернёшься в Туркестан с сильным дипломом — станешь редким специалистом. Жильё здесь на ' + money(c.rent - home.rent) + ' ₸ дешевле: с той же зарплатой у тебя будет оставаться больше.');
+    else mot.push(kk ? 'Әлемдік рейтингтегі ЖОО-да үйден шықпай оқисың: пәтерге жылына ' + money(D.costs.almaty.rent * 10) + ' ₸ төлемейсің.' : 'Учишься в вузе из мирового рейтинга, не уезжая из дома: не платишь ' + money(D.costs.almaty.rent * 10) + ' ₸ в год за квартиру.');
+    if (e && (e.f === 'it' || e.f === 'arts' || e.f === 'econ')) mot.push(kk ? 'Диплом + портфолио + ағылшын = Түркістаннан бүкіл әлемге қашықтан жұмыс.' : 'Диплом + портфолио + английский = удалённая работа на весь мир прямо из Туркестана.');
+    if (u.serpin) mot.push(kk ? '«Серпін» бойынша оқу бітірген соң жұмысқа орналасуға көмектеседі.' : 'По «Серпін» после учёбы помогают с трудоустройством.');
+    h += '<div class="mot rv"><b>' + (kk ? 'Неге бұл тұрарлық' : 'Почему это стоит того') + '</b>' + mot.map(function (m) { return '<p>' + m + '</p>'; }).join('') + '</div>';
+    h += '<a class="btn sec" target="_blank" rel="noopener" href="https://2gis.kz/' + (u.city === 'turkestan' ? 'turkestan' : u.city === 'astana' ? 'astana' : u.city === 'shymkent' ? 'shymkent' : 'almaty') + '/search/' + encodeURIComponent(L(u.n)) + '">' + (kk ? '2ГИС-тегі нақты пікірлер' : 'Реальные отзывы в 2ГИС') + '</a>' +
+      '<a class="btn sec" target="_blank" rel="noopener" href="https://univision.kz/search?q=' + encodeURIComponent(L(u.n)) + '">' + (kk ? 'Бағасы мен мамандықтар: univision.kz' : 'Цены и специальности: univision.kz') + '</a>' +
+      (p ? '<a class="btn" href="#/path/' + p.id + '">' + (kk ? 'Алдымен мамандықты сынап көр' : 'Сначала попробуй профессию') + ' ' + ic('arrow') + '</a>' : '');
+    return h;
+  }
+
   // ---------- роутер ----------
-  function render() {
+  function render(anim) {
     var hsh = location.hash.replace(/^#\/?/, ''), parts = hsh.split('/'), r = parts[0], arg = parts.slice(1).join('/');
     document.documentElement.lang = S.lang;
     document.getElementById('lang').textContent = t('other');
@@ -354,6 +407,7 @@
       r === 'results' ? (S.sel.length ? results() : quiz()) :
       r === 'path' ? pathView(arg) :
       r === 'edu' ? eduView(arg) :
+      r === 'uni' ? uniView(arg) :
       r === 'book' ? bookView(arg) :
       r === 'sent' ? sentView(arg) :
       r === 'my' ? myView() :
@@ -362,20 +416,21 @@
       r === 'emp' ? empView() :
       r === 't' ? importTrial(arg) : home();
     app.innerHTML = html;
+    if (anim !== false) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
     window.scrollTo(0, 0);
   }
 
   // ---------- события ----------
   app.addEventListener('click', function (e) {
     var el = e.target.closest('button'); if (!el) return;
-    if (el.dataset.grade) { S.grade = +el.dataset.grade; save(); render(); return; }
+    if (el.dataset.grade) { var yg = window.scrollY; S.grade = +el.dataset.grade; save(); render(false); window.scrollTo(0, yg); return; }
     if (el.dataset.int) {
       var i = S.sel.indexOf(el.dataset.int);
       if (i >= 0) S.sel.splice(i, 1); else if (S.sel.length < 4) S.sel.push(el.dataset.int);
-      save(); var y = window.scrollY; render(); window.scrollTo(0, y); return;
+      save(); var y = window.scrollY; render(false); window.scrollTo(0, y); return;
     }
-    if (el.dataset.where) { S.where = el.dataset.where; save(); var yw = window.scrollY; render(); window.scrollTo(0, yw); return; }
-    if (el.dataset.bud) { S.bud = +el.dataset.bud; save(); var yb = window.scrollY; render(); window.scrollTo(0, yb); return; }
+    if (el.dataset.where) { S.where = el.dataset.where; save(); var yw = window.scrollY; render(false); window.scrollTo(0, yw); return; }
+    if (el.dataset.bud) { S.bud = +el.dataset.bud; save(); var yb = window.scrollY; render(false); window.scrollTo(0, yb); return; }
     if (el.id === 'go') { location.hash = '#/results'; return; }
     if (el.id === 'send') {
       var id = location.hash.split('/')[2], x = trialById(id), code = newCode();
@@ -415,7 +470,7 @@
     }
   });
   app.addEventListener('change', function (e) {
-    if (e.target.id === 'fam') { S.family = e.target.checked; save(); var y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (e.target.id === 'fam') { S.family = e.target.checked; save(); var y = window.scrollY; render(false); window.scrollTo(0, y); }
     if (e.target.classList.contains('sf')) {
       var all = app.querySelectorAll('.sf'), ok = true;
       all.forEach(function (c) { if (!c.checked) ok = false; });
@@ -425,7 +480,7 @@
   document.getElementById('lang').addEventListener('click', function () {
     S.lang = S.lang === 'kk' ? 'ru' : 'kk'; S.parentLangSet = true; save(); render();
   });
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', function () { render(true); });
   render();
 
   // для тестов в node

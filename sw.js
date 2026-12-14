@@ -1,5 +1,5 @@
 // Сначала сеть (свежая версия), при отсутствии интернета — из кэша.
-const C = 'synap-v8';
+const C = 'synap-v9';
 const FILES = ['./', 'index.html', 'app.html', 'style.css', 'app.js', 'data.js', 'i18n.js', 'icons.js', 'edu.js', 'icon.svg', 'manifest.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
