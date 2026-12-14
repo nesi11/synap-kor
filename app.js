@@ -124,12 +124,35 @@
   function testTag(x) { return x && x.test ? ' <span class="tag">' + t('test') + '</span>' : ''; }
   function demoTag(x) { return x && x.test ? ' <span class="tag">' + t('demo') + '</span>' : ''; }
 
+  function phone3d() {
+    var kk = S.lang === 'kk', layers = '';
+    for (var i = 1; i <= 7; i++) layers += '<i class="ph-l" style="transform:translateZ(' + (-i * 1.6) + 'px)"></i>';
+    return '<div class="ph3">' + layers +
+      '<div class="ph-front"><div class="ph-notch"></div><div class="ph-scr">' +
+        '<small>' + (kk ? 'Саған сай' : 'Тебе подходит') + '</small><b>' + (kk ? 'Бағдарламашы' : 'Программист') + '</b><div class="ph-bar"><i></i></div>' +
+        '<div class="ph-row"><span>ЕНТ</span><em>50+</em></div><div class="ph-row"><span>QS</span><em>#166</em></div><div class="ph-row"><span>' + (kk ? 'Жалақы' : 'Зарплата') + '</span><em>300k ₸</em></div>' +
+        '<div class="ph-btn">' + (kk ? 'Сынап көр' : 'Попробовать') + '</div></div></div>' +
+      '<div class="ph-back"><div class="ph-cam"><i></i><i></i><i></i></div><b>СЫНАП КӨР<span>.</span></b></div>' +
+      '<div class="chip3 c1">QS #166</div><div class="chip3 c2">' + (kk ? 'грант ✓' : 'грант ✓') + '</div><div class="chip3 c3">27 ' + (kk ? 'мамандық' : 'профессий') + '</div>' +
+      '</div>';
+  }
+  function diploma3d(u, c, kk) {
+    var layers = '';
+    for (var i = 1; i <= 5; i++) layers += '<i class="dp-l" style="transform:translateZ(' + (-i * 1.4) + 'px)"></i>';
+    return '<div class="dip3d t3d" data-max="35" data-flip="1"><div class="t3d-in"><div class="dp">' + layers +
+      '<div class="dp-f"><span class="dp-seal">QS<br>' + esc(u.qs ? '#' + u.qs : '—') + '</span><small>' + (kk ? 'ДИПЛОМ · БАКАЛАВР' : 'ДИПЛОМ · БАКАЛАВР') + '</small><b>' + esc(L(u.n)) + '</b><em>' + esc(L(c)) + '</em><span class="dp-hint">' + (kk ? 'бұра немесе бас ↻' : 'крути или нажми ↻') + '</span></div>' +
+      '<div class="dp-b"><b>' + (kk ? 'Қазақстанда жарамды ✓' : 'Действует в Казахстане ✓') + '</b><p>' + (u.grant ? (kk ? 'Мемлекеттік грант бар' : 'Есть госгранты') : '') + '</p><p>' + (u.dorm ? (kk ? 'Жатақхана бар' : 'Есть общежитие') : '') + '</p>' + (u.serpin ? '<p>«Серпін»</p>' : '') + '</div>' +
+      '</div></div><div class="t3d-shine"></div></div>';
+  }
+
   function home() {
-    var h = '<section class="hero"><div class="hero-art">' + ic('guide') + '</div><p class="eyebrow">' + ic('pin') + ' ' + esc(L(D.city)) + '</p>' +
+    var h = '<section class="hero"><div class="scene t3d" data-max="40" aria-hidden="true"><div class="t3d-in">' + phone3d() + '</div><div class="t3d-shine"></div></div><span class="drag-hint">↻ ' + (S.lang === 'kk' ? 'бұрап көр' : 'покрути') + '</span><p class="eyebrow">' + ic('pin') + ' ' + esc(L(D.city)) + '</p>' +
       '<h1>' + t('hero') + '</h1><p class="lead">' + t('heroSub') + '</p></section>' +
       '<div class="stats"><div><b>54 000+</b><span>' + t('st1') + '</span></div><div><b>800 000</b><span>' + t('st2') + '</span></div><div><b>3 ' + t('min') + '</b><span>' + t('st3') + '</span></div></div>' +
       '<a class="btn" href="#/quiz">' + t('start') + ' ' + ic('arrow') + '</a>';
     if (S.bookings.length) h += '<a class="btn sec" href="#/my">' + t('myBookings') + ' (' + S.bookings.length + ')</a>';
+    h += '<h2>' + (S.lang === 'kk' ? '27 мамандық' : '27 профессий') + '</h2><div class="car">' + D.paths.map(function (p, i) {
+      return '<a class="car-i" href="#/path/' + p.id + '" style="--d:' + (i * 40) + 'ms">' + ic(p.id) + '<b>' + esc(L(p)) + '</b><small>' + money(p.salary) + ' ₸</small></a>'; }).join('') + '</div>';
     h += '<a class="btn sec" href="#/emp">' + t('forEmp') + '</a>';
     h += '<p class="note">' + ic('lock') + ' ' + t('privacy') + '</p>';
     return h;
@@ -366,7 +389,7 @@
     var life = u.city === 'almaty' ? D.costs.almaty.life : u.city === 'turkestan' ? D.costs.home.life : 110000;
     var away = u.city !== 'turkestan', yearRent = c.rent * 10, yearLife = life * 10, stip = 52372 * 10;
     var h = '<a href="#/edu/' + (p ? p.id : '') + '" class="muted">' + t('back') + '</a>' +
-      '<div class="uhero rv"><div class="cityart">' + ((window.ART || {})[u.city] || (window.ART || {}).city || '') + '</div><span class="uc">' + ic('pin') + ' ' + esc(L(c)) + (c.km ? ' · ≈' + c.km + ' ' + (kk ? 'км Түркістаннан' : 'км от Туркестана') : '') + '</span>' +
+      '<div class="uhero rv"><div class="uh-top"><div class="cityart">' + ((window.ART || {})[u.city] || (window.ART || {}).city || '') + '</div>' + diploma3d(u, c, kk) + '</div><span class="uc">' + ic('pin') + ' ' + esc(L(c)) + (c.km ? ' · ≈' + c.km + ' ' + (kk ? 'км Түркістаннан' : 'км от Туркестана') : '') + '</span>' +
       '<h1>' + esc(L(u.n)) + '</h1>' +
       (u.qs ? '<div class="qs"><b>#' + esc(u.qs) + '</b><span>QS World University Rankings 2026<br>' + (kk ? 'әлемнің ең үздік ЖОО-лары' : 'лучшие вузы мира') + '</span></div>' : '') + '</div>';
     if (p && e) h += '<div class="card rv"><b>' + esc(L(p)) + '</b><p>' + (kk ? 'ҰБТ' : 'ЕНТ') + ': ' + (e.ent ? esc(L(e.ent)) : '—') + ' · ' + (kk ? 'шек' : 'порог') + ' ' + (u.id === 'nu' ? '85 (англ.) + IELTS 6.0' : e.min) + '</p>' +
@@ -418,6 +441,11 @@
     app.innerHTML = html;
     if (anim !== false) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
     window.scrollTo(0, 0);
+    if (window.T3D) T3D.scan(app);
+    app.querySelectorAll('.stats b').forEach(function (b) {
+      var m = b.textContent.match(/^(\d[\d ]*\d|\d)(.*)$/); if (!m) return; var n = +m[1].replace(/\s/g, ''), t0 = performance.now();
+      (function step(now) { var k = Math.min(1, (now - t0) / 1200); k = 1 - Math.pow(1 - k, 3); b.textContent = money(Math.round(n * k)) + m[2]; if (k < 1) requestAnimationFrame(step); })(t0);
+    });
   }
 
   // ---------- события ----------
@@ -427,7 +455,7 @@
     if (el.dataset.int) {
       var i = S.sel.indexOf(el.dataset.int);
       if (i >= 0) S.sel.splice(i, 1); else if (S.sel.length < 4) S.sel.push(el.dataset.int);
-      save(); var y = window.scrollY; render(false); window.scrollTo(0, y); return;
+      save(); var y = window.scrollY; render(false); window.scrollTo(0, y); if (window.T3D) T3D.scan(app); return;
     }
     if (el.dataset.where) { S.where = el.dataset.where; save(); var yw = window.scrollY; render(false); window.scrollTo(0, yw); return; }
     if (el.dataset.bud) { S.bud = +el.dataset.bud; save(); var yb = window.scrollY; render(false); window.scrollTo(0, yb); return; }
